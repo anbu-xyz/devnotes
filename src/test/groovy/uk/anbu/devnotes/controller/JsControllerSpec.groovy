@@ -2,7 +2,6 @@ package uk.anbu.devnotes.controller
 
 import org.springframework.http.HttpStatus
 import org.springframework.mock.web.MockHttpServletRequest
-import spock.lang.PendingFeature
 import spock.lang.Specification
 import spock.lang.TempDir
 import uk.anbu.devnotes.module.JsFileFetcher
@@ -69,12 +68,16 @@ class JsControllerSpec extends Specification {
         text(fetch("./local.js", "http://localhost/markdown?edit=true&filename=notes/page.md")) == "local"
     }
 
+    def "a leading slash in the referring file name stays inside the docs folder"() {
+        expect:
+        text(fetch("./local.js", "http://localhost/markdown?filename=/notes/page.md")) == "local"
+    }
+
     def "a ./ path ignores a referer without a file name"() {
         expect:
         text(fetch("./root.js", "http://localhost/markdown?edit=true")) == "root"
     }
 
-    @PendingFeature(reason = "a referring page without a folder causes a server error")
     def "a ./ path works from a page in the root folder"() {
         expect:
         text(fetch("./root.js", "http://localhost/markdown?filename=page.md")) == "root"
@@ -99,20 +102,17 @@ class JsControllerSpec extends Specification {
         fetch("notes/../../secret.txt").statusCode == HttpStatus.NOT_FOUND
     }
 
-    @PendingFeature(reason = "an absolute path replaces the docs folder")
     def "an absolute path outside the docs folder is not served"() {
         expect:
         fetch(secret.toString().replace('\\', '/')).statusCode == HttpStatus.NOT_FOUND
     }
 
-    @PendingFeature(reason = "the referring page's folder is used without being checked")
     def "a referer cannot move the lookup outside the docs folder"() {
         expect:
         fetch("./secret.txt", "http://localhost/markdown?filename=../page.md").statusCode == HttpStatus.NOT_FOUND
     }
 
     @spock.lang.Requires({ os.windows })
-    @PendingFeature(reason = "only forward slashes are cleaned, but Windows also accepts backslashes")
     def "backslashes cannot leave the docs folder"() {
         expect:
         fetch("..\\secret.txt").statusCode == HttpStatus.NOT_FOUND

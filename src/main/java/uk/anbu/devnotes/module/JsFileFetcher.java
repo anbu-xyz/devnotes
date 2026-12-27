@@ -21,11 +21,19 @@ public class JsFileFetcher {
     private final ConfigService configService;
 
     public Optional<Resource> jsFile(String path, String filename) throws IOException {
-        Path markdownRoot = Paths.get(configService.getDocsDirectory());
+        Path markdownRoot = Paths.get(configService.getDocsDirectory()).toAbsolutePath().normalize();
 
-        File jsFile = markdownRoot.resolve(path == null ? "" : path)
+        // both values come from the request, so check where they end up after resolving
+        Path requested = markdownRoot
+                .resolve(path == null ? "" : path.replaceFirst("^[/\\\\]+", ""))
                 .resolve(FileUtil.cleanDirectoryName(filename))
-                .toFile();
+                .normalize();
+        if (!requested.startsWith(markdownRoot)) {
+            log.warn("Refusing javascript file outside the docs directory: {}", requested);
+            return Optional.empty();
+        }
+
+        File jsFile = requested.toFile();
         log.info("Javascript file {}", jsFile);
         if (!jsFile.exists() || !jsFile.isFile()) {
             return Optional.empty();

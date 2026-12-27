@@ -25,7 +25,7 @@ public class JsController {
             if (filename.startsWith("./")) {
                 refererFileName = findRefererFileName(request);
             }
-            String refererDirectory = refererFileName != null ? refererFileName.substring(0, refererFileName.lastIndexOf('/')) : null;
+            String refererDirectory = refererFileName != null ? refererFileName.substring(0, Math.max(0, refererFileName.lastIndexOf('/'))) : null;
             var resource = jsFileFetcher.jsFile(refererDirectory, filename);
 
             if (resource.isEmpty()) {

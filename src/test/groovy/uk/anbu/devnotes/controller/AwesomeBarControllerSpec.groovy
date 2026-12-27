@@ -4,7 +4,6 @@ import gg.jte.ContentType
 import gg.jte.TemplateEngine
 import gg.jte.resolve.DirectoryCodeResolver
 import org.springframework.http.HttpStatus
-import spock.lang.PendingFeature
 import spock.lang.Specification
 import uk.anbu.devnotes.module.CommandExecutor
 
@@ -48,7 +47,6 @@ class AwesomeBarControllerSpec extends Specification {
         1 * search.search("needle", "", false, false, true)
     }
 
-    @PendingFeature(reason = "this endpoint sends a command name the executor does not know")
     def "the file name search endpoint searches file names"() {
         when:
         controller.searchLocation("note")

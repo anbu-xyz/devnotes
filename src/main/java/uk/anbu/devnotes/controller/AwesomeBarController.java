@@ -54,6 +54,6 @@ public class AwesomeBarController {
 
     @PostMapping("/awesome-bar/searchLocation")
     public ResponseEntity<String> searchLocation(@RequestParam("searchLocationText") String searchLocationText) {
-        return commandExecutor.executeCommand(new Command("searchLocationText", searchLocationText));
+        return commandExecutor.executeCommand(new Command("location", searchLocationText));
     }
 }
