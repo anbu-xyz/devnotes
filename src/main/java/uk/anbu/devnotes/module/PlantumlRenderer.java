@@ -1,5 +1,6 @@
 package uk.anbu.devnotes.module;
 
+import uk.anbu.devnotes.util.DocsPaths;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.sourceforge.plantuml.SourceStringReader;
@@ -26,9 +27,7 @@ public class PlantumlRenderer {
     public Optional<Resource> renderPlantuml(String path, String filename) {
         Path markdownRoot = Paths.get(configService.getDocsDirectory());
 
-        File plantumlFile = markdownRoot.resolve(path == null ? "" : path)
-                .resolve(filename)
-                .toFile();
+        File plantumlFile = DocsPaths.resolve(markdownRoot, path, filename).toFile();
         try {
             String content = FileUtils.readFileToString(plantumlFile, StandardCharsets.UTF_8);
             ByteArrayOutputStream png = imageStream(content);

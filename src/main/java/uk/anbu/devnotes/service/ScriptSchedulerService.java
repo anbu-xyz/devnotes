@@ -1,5 +1,6 @@
 package uk.anbu.devnotes.service;
 
+import uk.anbu.devnotes.util.DocsPaths;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
@@ -177,7 +178,7 @@ public class ScriptSchedulerService {
 
         var scriptFile = FileUtil.cleanDirectoryName(schedule.scriptFile());
         var docsDirectory = Path.of(configService.getDocsDirectory());
-        var fullPath = docsDirectory.resolve(scriptFile);
+        var fullPath = DocsPaths.resolve(docsDirectory, scriptFile);
 
         if (!Files.exists(fullPath)) {
             throw new IllegalStateException("Script file not found: " + fullPath);

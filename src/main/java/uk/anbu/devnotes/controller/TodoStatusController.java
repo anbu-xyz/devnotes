@@ -1,5 +1,6 @@
 package uk.anbu.devnotes.controller;
 
+import uk.anbu.devnotes.util.DocsPaths;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
@@ -100,7 +101,7 @@ public class TodoStatusController {
     // ── helpers ───────────────────────────────────────────────────────────────
 
     private Optional<Path> resolveMdPath(String markdownFileStr) {
-        var mdPath = Paths.get(configService.getDocsDirectory()).resolve(markdownFileStr);
+        var mdPath = DocsPaths.resolve(Paths.get(configService.getDocsDirectory()), markdownFileStr);
         if (Files.exists(mdPath) && Files.isRegularFile(mdPath)) {
             return Optional.of(mdPath);
         }

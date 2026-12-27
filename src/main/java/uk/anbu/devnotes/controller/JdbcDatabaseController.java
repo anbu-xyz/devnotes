@@ -1,5 +1,6 @@
 package uk.anbu.devnotes.controller;
 
+import uk.anbu.devnotes.util.DocsPaths;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
@@ -163,7 +164,8 @@ public class JdbcDatabaseController {
 
     private String saveAllTablesAsMarkdownFile(Map<String, DatabaseMetadataConfig> tables,
                                                String targetName) throws IOException {
-        File targetFile = new File(configService.getDocsDirectory(), "database/" + targetName + ".md");
+        File targetFile = DocsPaths.resolveEntry(java.nio.file.Path.of(configService.getDocsDirectory()),
+                "database", targetName + ".md").toFile();
         File parentDir  = targetFile.getParentFile();
         if (!parentDir.exists() && !parentDir.mkdirs()) {
             log.error("Failed to create directory {}", parentDir.getAbsolutePath());

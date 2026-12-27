@@ -1,5 +1,6 @@
 package uk.anbu.devnotes.controller;
 
+import uk.anbu.devnotes.util.DocsPaths;
 import gg.jte.TemplateEngine;
 import gg.jte.TemplateOutput;
 import gg.jte.output.StringOutput;
@@ -49,7 +50,7 @@ public class DirectoryListingController {
     public ResponseEntity<String> createSubdirectory(@RequestParam String path, @RequestParam String name) {
         try {
             Path markdownRoot = Paths.get(configService.getDocsDirectory());
-            Path newDirPath = markdownRoot.resolve(path).resolve(name);
+            Path newDirPath = DocsPaths.resolveEntry(markdownRoot, path, name);
             Files.createDirectories(newDirPath);
             return ResponseEntity.ok("Subdirectory created successfully");
         } catch (IOException e) {
@@ -62,7 +63,7 @@ public class DirectoryListingController {
     public ResponseEntity<String> createMarkdown(@RequestParam String path, @RequestParam String name) {
         try {
             Path markdownRoot = Paths.get(configService.getDocsDirectory());
-            Path newFilePath = markdownRoot.resolve(path).resolve(name);
+            Path newFilePath = DocsPaths.resolveEntry(markdownRoot, path, name);
             Files.createFile(newFilePath);
             return ResponseEntity.ok("Markdown file created successfully");
         } catch (IOException e) {
@@ -75,8 +76,8 @@ public class DirectoryListingController {
     public ResponseEntity<String> renameEntry(@RequestParam String path, @RequestParam String oldName, @RequestParam String newName) {
         try {
             Path markdownRoot = Paths.get(configService.getDocsDirectory());
-            Path oldPath = markdownRoot.resolve(path).resolve(oldName);
-            Path newPath = markdownRoot.resolve(path).resolve(newName);
+            Path oldPath = DocsPaths.resolveEntry(markdownRoot, path, oldName);
+            Path newPath = DocsPaths.resolveEntry(markdownRoot, path, newName);
             Files.move(oldPath, newPath);
             return ResponseEntity.ok("Entry renamed successfully");
         } catch (IOException e) {
@@ -90,11 +91,11 @@ public class DirectoryListingController {
                                                 @RequestParam String newName) {
         try {
             Path markdownRoot = Paths.get(configService.getDocsDirectory());
-            Path oldPath = markdownRoot.resolve(path).resolve(oldName);
+            Path oldPath = DocsPaths.resolveEntry(markdownRoot, path, oldName);
             if (oldPath.toFile().isDirectory()) {
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Copying directories is not supported");
             }
-            Path newPath = markdownRoot.resolve(path).resolve(newName);
+            Path newPath = DocsPaths.resolveEntry(markdownRoot, path, newName);
             Files.copy(oldPath, newPath);
             return ResponseEntity.ok("Entry renamed successfully");
         } catch (IOException e) {
@@ -107,7 +108,7 @@ public class DirectoryListingController {
     public ResponseEntity<String> deleteEntry(@RequestParam String path, @RequestParam String name) {
         try {
             Path markdownRoot = Paths.get(configService.getDocsDirectory());
-            Path entryPath = markdownRoot.resolve(path).resolve(name);
+            Path entryPath = DocsPaths.resolveEntry(markdownRoot, path, name);
             if (Files.isDirectory(entryPath)) {
                 FileUtils.deleteDirectory(entryPath.toFile());
             } else {
@@ -129,7 +130,7 @@ public class DirectoryListingController {
         directoryName = directoryName.replaceAll("\\\\", "/");
         directoryName = FileUtil.cleanDirectoryName(directoryName);
         Path markdownRoot = Paths.get(configService.getDocsDirectory());
-        Path filePath = markdownRoot.resolve(directoryName);
+        Path filePath = DocsPaths.resolve(markdownRoot, directoryName);
         String parentDirectoryName = filePath.getParent().toString();
         // in the following line replaceFirst escapes the regex, so we need to unescape it
         parentDirectoryName= parentDirectoryName
@@ -197,11 +198,11 @@ public class DirectoryListingController {
     public ResponseEntity<String> uploadFile(@RequestParam MultipartFile file, @RequestParam String path) {
         try {
             Path markdownRoot = Paths.get(configService.getDocsDirectory());
-            Path uploadPath = markdownRoot.resolve(path);
+            Path uploadPath = DocsPaths.resolve(markdownRoot, path);
             if (file == null || file.isEmpty() || file.getOriginalFilename() == null) {
                 return ResponseEntity.badRequest().body("No file selected for upload");
             }
-            Path filePath = uploadPath.resolve(file.getOriginalFilename());
+            Path filePath = DocsPaths.resolveEntry(markdownRoot, path, file.getOriginalFilename());
             if (filePath.getParent() != null && !Files.exists(filePath.getParent())) {
                 Files.createDirectories(filePath.getParent());
             }

@@ -1,5 +1,6 @@
 package uk.anbu.devnotes.service;
 
+import uk.anbu.devnotes.util.DocsPaths;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
@@ -70,7 +71,7 @@ public class FlashCardService {
 
     public Optional<FlashCard> loadCard(String relativePath) {
         Path root = flashcardsRoot();
-        Path cardPath = root.resolve(relativePath);
+        Path cardPath = DocsPaths.resolveEntry(root, relativePath);
         if (!Files.exists(cardPath)) {
             return Optional.empty();
         }
@@ -80,7 +81,7 @@ public class FlashCardService {
     @SneakyThrows
     public void saveCard(FlashCard card) {
         Path root = flashcardsRoot();
-        Path cardPath = root.resolve(card.getRelativePath());
+        Path cardPath = DocsPaths.resolveEntry(root, card.getRelativePath());
         Files.createDirectories(cardPath.getParent());
         createMapper().writeValue(cardPath.toFile(), card);
     }

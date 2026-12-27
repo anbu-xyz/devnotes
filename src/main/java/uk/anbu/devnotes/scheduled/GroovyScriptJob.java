@@ -1,5 +1,6 @@
 package uk.anbu.devnotes.scheduled;
 
+import uk.anbu.devnotes.util.DocsPaths;
 import groovy.lang.Binding;
 import groovy.lang.GroovyShell;
 import lombok.extern.slf4j.Slf4j;
@@ -34,7 +35,7 @@ public class GroovyScriptJob implements Job {
             String docsRoot = dataMap.getString("docsRoot");
 
             Path docsDirectory = Path.of(docsRoot);
-            Path fullPath = docsDirectory.resolve(scriptFile);
+            Path fullPath = DocsPaths.resolve(docsDirectory, scriptFile);
 
             if (!Files.exists(fullPath)) {
                 throw new JobExecutionException("Script file not found: " + fullPath);

@@ -1,5 +1,6 @@
 package uk.anbu.devnotes.controller;
 
+import uk.anbu.devnotes.util.DocsPaths;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.commonmark.node.FencedCodeBlock;
@@ -167,10 +168,7 @@ public class GroovyRefreshController {
     }
 
     private Optional<Path> resolveMdPath(String markdownFileStr) {
-        var mdPath = Paths.get(configService.getDocsDirectory()).resolve(markdownFileStr);
-        if (!mdPath.isAbsolute()) {
-            mdPath = Path.of("").toAbsolutePath().resolve(markdownFileStr).normalize();
-        }
+        var mdPath = DocsPaths.resolve(Paths.get(configService.getDocsDirectory()), markdownFileStr);
         if (Files.exists(mdPath) && Files.isRegularFile(mdPath)) {
             return Optional.of(mdPath);
         }

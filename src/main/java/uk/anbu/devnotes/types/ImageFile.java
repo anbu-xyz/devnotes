@@ -1,5 +1,6 @@
 package uk.anbu.devnotes.types;
 
+import uk.anbu.devnotes.util.DocsPaths;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 
@@ -11,7 +12,6 @@ public record ImageFile(String path, String filename, String docsDirectory) {
 
     public Path fullPath() {
         Path markdownRoot = Paths.get(docsDirectory);
-        return markdownRoot.resolve(path == null ? "" : path)
-                .resolve(filename.replaceFirst("^/", ""));
+        return DocsPaths.resolve(markdownRoot, path, filename);
     }
 }

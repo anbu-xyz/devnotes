@@ -1,5 +1,6 @@
 package uk.anbu.devnotes.controller;
 
+import uk.anbu.devnotes.util.DocsPaths;
 import gg.jte.TemplateEngine;
 import gg.jte.TemplateOutput;
 import gg.jte.output.StringOutput;
@@ -108,7 +109,7 @@ public class MarkdownController {
     public ResponseEntity<String> markdownEditor(@RequestParam String filename) {
         try {
             Path markdownRoot = Paths.get(configService.getDocsDirectory());
-            Path filePath = markdownRoot.resolve(filename);
+            Path filePath = DocsPaths.resolve(markdownRoot, filename);
             Assert.isTrue(filePath.toFile().exists(), "File does not exist " + filename);
             String fileContent = new String(Files.readAllBytes(filePath));
 
@@ -209,7 +210,7 @@ public class MarkdownController {
             Path markdownRoot = Paths.get(configService.getDocsDirectory());
             Path filePath;
             try {
-                filePath = markdownRoot.resolve(filename);
+                filePath = DocsPaths.resolve(markdownRoot, filename);
             } catch (InvalidPathException e) {
                 log.error("Invalid path: {}", filename);
                 return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Invalid path " + filename);
@@ -283,7 +284,7 @@ public class MarkdownController {
                     .body(content.content());
         } else {
             // For other text files, set content type to plain text
-            var resolvedPath = markdownRoot.resolve(filename);
+            var resolvedPath = DocsPaths.resolve(markdownRoot, filename);
             if (!resolvedPath.toFile().exists()) {
                 return ResponseEntity.status(HttpStatus.NOT_FOUND).body("File not found: " + filename);
             }
@@ -322,7 +323,7 @@ public class MarkdownController {
     }
 
     private ContentWithType fetchJavascriptContent(String filename, Path markdownRoot) throws IOException {
-        String fileContent = new String(Files.readAllBytes(markdownRoot.resolve(filename)));
+        String fileContent = new String(Files.readAllBytes(DocsPaths.resolve(markdownRoot, filename)));
 
         TemplateOutput output = new StringOutput();
         var params = new HashMap<String, Object>();
@@ -334,7 +335,7 @@ public class MarkdownController {
     }
 
     private ContentWithType fetchSqlContent(String filename, Path markdownRoot) throws IOException {
-        String fileContent = new String(Files.readAllBytes(markdownRoot.resolve(filename)));
+        String fileContent = new String(Files.readAllBytes(DocsPaths.resolve(markdownRoot, filename)));
 
         TemplateOutput output = new StringOutput();
         var params = new HashMap<String, Object>();
@@ -346,7 +347,7 @@ public class MarkdownController {
     }
 
     private ContentWithType fetchMermaidContent(String filename, Path markdownRoot) throws IOException {
-        String fileContent = new String(Files.readAllBytes(markdownRoot.resolve(filename)));
+        String fileContent = new String(Files.readAllBytes(DocsPaths.resolve(markdownRoot, filename)));
 
         TemplateOutput output = new StringOutput();
         var params = new HashMap<String, Object>();
@@ -358,7 +359,7 @@ public class MarkdownController {
     }
 
     private ContentWithType fetchGroovyContent(String filename, Path markdownRoot) throws IOException {
-        String fileContent = new String(Files.readAllBytes(markdownRoot.resolve(filename)));
+        String fileContent = new String(Files.readAllBytes(DocsPaths.resolve(markdownRoot, filename)));
 
         TemplateOutput output = new StringOutput();
         var params = new HashMap<String, Object>();
@@ -370,7 +371,7 @@ public class MarkdownController {
     }
 
     private ContentWithType fetchYamlContent(String filename, Path markdownRoot) throws IOException {
-        String fileContent = new String(Files.readAllBytes(markdownRoot.resolve(filename)));
+        String fileContent = new String(Files.readAllBytes(DocsPaths.resolve(markdownRoot, filename)));
 
         TemplateOutput output = new StringOutput();
         var params = new HashMap<String, Object>();
@@ -393,7 +394,7 @@ public class MarkdownController {
     public ResponseEntity<String> createNewMarkdown(@RequestParam String filename) {
         try {
             Path markdownRoot = Paths.get(configService.getDocsDirectory());
-            Path filePath = markdownRoot.resolve(filename);
+            Path filePath = DocsPaths.resolve(markdownRoot, filename);
             if (!Files.exists(filePath)) {
                 Files.createDirectories(filePath.getParent());
                 Files.createFile(filePath);
@@ -415,11 +416,11 @@ public class MarkdownController {
                                                 Map<String, Object> queryParams) throws IOException {
         Assert.isTrue(filename.endsWith(".md"), "filename must end with .md");
         log.info("Fetching file: {}", filename);
-        var markdownFile = markdownRoot.resolve(filename);
+        var markdownFile = DocsPaths.resolve(markdownRoot, filename);
         Assert.isTrue(markdownFile.toFile().exists(), "File does not exist " + filename);
 
         String title = constructMarkdownTitle(filename, markdownRoot);
-        var rawText = Files.readString(markdownRoot.resolve(filename));
+        var rawText = Files.readString(DocsPaths.resolve(markdownRoot, filename));
         var parsedFrontMatter = FrontMatterParser.parseText(rawText);
         if (parsedFrontMatter.title() != null) {
             title = parsedFrontMatter.title();
@@ -446,7 +447,7 @@ public class MarkdownController {
     private static String constructMarkdownTitle(String filename, Path markdownRoot) {
         String fileNameWithoutExtension = filename.substring(filename.lastIndexOf('/') == -1 ? 0 : filename.lastIndexOf('/') + 1);
         fileNameWithoutExtension = fileNameWithoutExtension.replaceAll(".md$", "");
-        Path fullPath = markdownRoot.resolve(filename);
+        Path fullPath = DocsPaths.resolve(markdownRoot, filename);
         String title = fileNameWithoutExtension;
 
         if (fileNameWithoutExtension.startsWith("_")) {
@@ -494,7 +495,7 @@ public class MarkdownController {
             @RequestBody String content) {
         try {
             var decodedFilename = URLDecoder.decode(filename, StandardCharsets.UTF_8);
-            Path filePath = Paths.get(configService.getDocsDirectory(), decodedFilename);
+            Path filePath = DocsPaths.resolveEntry(Paths.get(configService.getDocsDirectory()), decodedFilename);
 
             var processedContent = TodoCreatedDateFiller.fillMissingCreatedDates(content, LocalDate.now());
 
@@ -512,7 +513,7 @@ public class MarkdownController {
             }
 
             if (timestampOfFileOnDisk.isAfter(dateTime)) {
-                Files.write(filePath.getParent().resolve(newFilename), processedContent.getBytes());
+                Files.write(DocsPaths.resolveEntry(filePath.getParent(), newFilename), processedContent.getBytes());
                 return ResponseEntity.status(HttpStatus.CONFLICT)
                         .body(new SaveResult(newFilename, true, timestampOfFileInEditor));
             }

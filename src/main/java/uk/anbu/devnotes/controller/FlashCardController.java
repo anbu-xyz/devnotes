@@ -1,5 +1,6 @@
 package uk.anbu.devnotes.controller;
 
+import uk.anbu.devnotes.util.DocsPaths;
 import gg.jte.TemplateEngine;
 import gg.jte.TemplateOutput;
 import gg.jte.output.StringOutput;
@@ -270,7 +271,7 @@ public class FlashCardController {
             // Avoid overwriting an existing file
             var root = service.flashcardsRoot();
             int counter = 2;
-            while (Files.exists(root.resolve(relPath))) {
+            while (Files.exists(DocsPaths.resolveEntry(root, relPath))) {
                 String base = filename.substring(0, filename.length() - 5);
                 String candidate = base + "-" + counter + ".yaml";
                 relPath = topic.isBlank() ? candidate : topic + "/" + candidate;

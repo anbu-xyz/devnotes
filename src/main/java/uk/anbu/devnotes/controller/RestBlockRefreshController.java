@@ -1,5 +1,6 @@
 package uk.anbu.devnotes.controller;
 
+import uk.anbu.devnotes.util.DocsPaths;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import lombok.RequiredArgsConstructor;
@@ -53,10 +54,7 @@ public class RestBlockRefreshController {
 
         try {
             Path markdownRoot = Paths.get(configService.getDocsDirectory());
-            Path mdPath = markdownRoot.resolve(markdownFileStr);
-            if (!mdPath.isAbsolute()) {
-                mdPath = Path.of("").toAbsolutePath().resolve(markdownFileStr).normalize();
-            }
+            Path mdPath = DocsPaths.resolve(markdownRoot, markdownFileStr);
             if (!Files.exists(mdPath) || !Files.isRegularFile(mdPath)) {
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                         .body("markdown file not found: " + markdownFileStr);

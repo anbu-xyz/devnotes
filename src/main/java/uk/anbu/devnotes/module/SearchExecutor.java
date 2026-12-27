@@ -1,5 +1,6 @@
 package uk.anbu.devnotes.module;
 
+import uk.anbu.devnotes.util.DocsPaths;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.FileUtils;
 import uk.anbu.devnotes.types.SearchResult;
@@ -38,7 +39,7 @@ public class SearchExecutor {
                                    boolean caseSensitive, boolean regex) throws IOException {
         Path baseSearchPath = Path.of(docsDirectory);
         if (searchParams != null && !searchParams.isBlank()) {
-            baseSearchPath = baseSearchPath.resolve(searchPath);
+            baseSearchPath = DocsPaths.resolve(baseSearchPath, searchPath);
         }
         if (!baseSearchPath.toFile().isDirectory()) {
             throw new IOException("Invalid docs directory: " + docsDirectory);

@@ -1,5 +1,6 @@
 package uk.anbu.devnotes.controller;
 
+import uk.anbu.devnotes.util.DocsPaths;
 import gg.jte.TemplateEngine;
 import gg.jte.TemplateOutput;
 import gg.jte.output.StringOutput;
@@ -40,7 +41,7 @@ public class Base64Controller {
 
         // get system temp directory
         var tempDir = Paths.get(System.getProperty("java.io.tmpdir"));
-        var filePath = tempDir.resolve(encodeToFileRequest.decodeToFile);
+        var filePath = DocsPaths.resolveEntry(tempDir, encodeToFileRequest.decodeToFile);
         try {
             if (!Files.exists(filePath)) {
                 Files.createFile(filePath);

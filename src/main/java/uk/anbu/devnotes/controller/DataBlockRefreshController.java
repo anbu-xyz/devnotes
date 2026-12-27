@@ -1,5 +1,6 @@
 package uk.anbu.devnotes.controller;
 
+import uk.anbu.devnotes.util.DocsPaths;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import lombok.extern.slf4j.Slf4j;
@@ -82,12 +83,7 @@ public class DataBlockRefreshController {
 
         try {
             Path markdownRoot = Paths.get(configService.getDocsDirectory());
-            Path mdPath = markdownRoot.resolve(markdownFile.get().toString());
-
-            if (!mdPath.isAbsolute()) {
-                mdPath =
-                    Path.of("").toAbsolutePath().resolve(markdownFile.get().toString()).normalize();
-            }
+            Path mdPath = DocsPaths.resolve(markdownRoot, markdownFile.get().toString());
             if (!Files.exists(mdPath) || !Files.isRegularFile(mdPath)) {
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body("markdown file not found: " + markdownFile);
@@ -197,10 +193,7 @@ public class DataBlockRefreshController {
         }
 
         try {
-            Path mdPath = Paths.get(configService.getDocsDirectory()).resolve(markdownFileStr.get());
-            if (!mdPath.isAbsolute()) {
-                mdPath = Path.of("").toAbsolutePath().resolve(markdownFileStr.get()).normalize();
-            }
+            Path mdPath = DocsPaths.resolve(Paths.get(configService.getDocsDirectory()), markdownFileStr.get());
             if (!Files.exists(mdPath) || !Files.isRegularFile(mdPath)) {
                 return ResponseEntity.badRequest().body("markdown file not found: " + markdownFileStr.get());
             }

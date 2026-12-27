@@ -1,5 +1,6 @@
 package uk.anbu.devnotes.controller;
 
+import uk.anbu.devnotes.util.DocsPaths;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import jakarta.servlet.http.HttpServletResponse;
@@ -150,10 +151,7 @@ public class DataBlockExportController {
     // ── File & config resolution ──────────────────────────────────────────────
 
     private Path resolveMdPath(String markdownFileStr) {
-        var path = Paths.get(configService.getDocsDirectory()).resolve(markdownFileStr);
-        return path.isAbsolute()
-                ? path
-                : Path.of("").toAbsolutePath().resolve(markdownFileStr).normalize();
+        return DocsPaths.resolve(Paths.get(configService.getDocsDirectory()), markdownFileStr);
     }
 
     /**
