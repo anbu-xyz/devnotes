@@ -114,10 +114,11 @@ src/
 | Property | Default | Purpose |
 |---|---|---|
 | `devnotes.docsDirectory` | `~/docs` | Root directory for markdown files |
-| `devnotes.allowedIps` | `127.0.0.1,...` | IP whitelist for access |
+| `devnotes.allowedIps` | `127.0.0.1,0:0:0:0:0:0:0:1` | Client addresses that are accepted |
 | `devnotes.sshKeyFile` | *(empty)* | SSH key for Git push/pull |
 | `devnotes.chromeDriverLocation` | *(empty)* | Path to ChromeDriver for Selenium |
 | `devnotes.sql.maxRows` | `1000` | Global default row limit for data blocks |
+| `server.address` | `127.0.0.1` | Listen address. For access from other devices, set it to `0.0.0.0` and add their IPs to `devnotes.allowedIps` |
 | `server.port` | `8443` | HTTPS port |
 
 Datasource connections are configured in a separate file at

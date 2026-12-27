@@ -8,7 +8,8 @@ logging:
 
 devnotes:
   docsDirectory: @user.home@/docs
-  allowedIps: 127.0.0.1,0:0:0:0:0:0:0:1,192.168.1.103
+  # only this machine; see server.address below as well
+  allowedIps: 127.0.0.1,0:0:0:0:0:0:0:1
   sshKeyFile:
   chromeDriverLocation:
   sql.maxRows: 1000
@@ -22,6 +23,8 @@ spring.servlet.multipart.max-file-size: 10MB
 spring.servlet.multipart.max-request-size: 10MB
 
 server:
+  # listen on the loopback interface only, so other machines cannot connect
+  address: 127.0.0.1
   port: 8443
   ssl:
     enabled: true
