@@ -250,6 +250,13 @@
             <scope>test</scope>
         </dependency>
         <dependency>
+            <!-- lets Spock specs start a Spring context (used by the browser tests) -->
+            <groupId>org.spockframework</groupId>
+            <artifactId>spock-spring</artifactId>
+            <version>${spock.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
             <groupId>org.apache.groovy</groupId>
             <artifactId>groovy</artifactId>
             <version>${groovy.version}</version>
@@ -471,6 +478,30 @@
     </build>
 
     <profiles>
+        <profile>
+            <!-- Browser tests (*IT) driven by Playwright: mvn verify -Pe2e -->
+            <id>e2e</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-failsafe-plugin</artifactId>
+                        <configuration>
+                            <!-- use the plain classes, not the repackaged Spring Boot jar -->
+                            <classesDirectory>${project.build.outputDirectory}</classesDirectory>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <goals>
+                                    <goal>integration-test</goal>
+                                    <goal>verify</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
         <profile>
             <!-- On Windows, npm is npm.cmd; on Unix it is just npm -->
             <id>windows-npm</id>

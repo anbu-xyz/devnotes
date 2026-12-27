@@ -1230,6 +1230,18 @@ To run the project, run the following command:
 java -Ddevnotes.docsDirectory=/path/to/docs -jar target/devnotes-0.0.1-SNAPSHOT.jar prod
 ```
 
+## Browser tests
+
+The Playwright tests (`*IT` classes under `src/test/groovy`) start the app on a random port with a temporary
+docs directory. They are not part of `mvn test`. To run them:
+
+```
+mvn verify -Pe2e "-Djacoco.skip=true"
+```
+
+Add `-Dplaywright.headed=true` to watch the browser. The first run downloads the Playwright browsers. A screenshot
+and a trace are written to `target/playwright/`.
+
 ## Adding todo items
 
 Use the `` ```todo `` fenced code block directly in any markdown file - see the
