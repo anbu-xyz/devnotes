@@ -1,0 +1,101 @@
+# Data Blocks
+
+Data blocks use a YAML mini-language inside a `` ```data `` fence:
+
+```yaml
+source: myDatasource          # references datasource.yaml key
+query: SELECT * FROM users WHERE id = :userId
+parameters:
+  userId:
+    value: 42
+    type: integer
+options:
+  columns: [id, name, email]
+  rowLimit: 50
+column-formats:               # optional per-column display formats
+  amount:
+    number-format: "#,##0.00"   # java.text.DecimalFormat pattern
+  rate:
+    number-format: "0.00000"
+output:
+  templateType: jte
+  template: |
+    @param List<Map<String, Object>> rows
+    ...
+```
+
+Results are cached to `<filename>.<checksum>.output` files alongside the markdown source.
+The checksum covers the query, parameters, shared parameter registry state, `column-formats`,
+and the current `__exchangeRatesVersion` (last-modified epoch millis of `exchange-rates.yaml`),
+so any rate change automatically invalidates the cache.
+
+## Currency-Symbol Column Conversion
+
+When a data block column name starts with a recognised currency symbol, every non-null cell value
+is automatically converted to the target currency and displayed as a formatted number.
+
+| Column prefix | Unicode | Target currency | Example column name |
+|---|---|---|---|
+| `$` | U+0024 | USD | `$balance` |
+| `£` | U+00A3 | GBP | `£nav` |
+| `€` | U+20AC | EUR | `€revenue` |
+
+**Wire format** expected in each cell: `CCC <number>` where `CCC` is an ISO 4217 alphabetic
+code (e.g. `GBP 200`, `EUR 1234.56`).  Negative amounts are supported.
+
+**Rendering rules:**
+
+1. Null / blank cell → rendered as `(null)` - no conversion attempted.
+2. Malformed value (no space, unknown ISO code, non-numeric amount) → `<td class="data-block-currency-error">` (red).
+3. Same currency as target → formatted as number directly - no rate lookup.
+4. Different currency → `ExchangeRates.getExchangeRate(srcCurrency, targetCurrency)` called.
+   - Rate found: `converted = amount × rate`; rendered as `<td class="data-block-number">`.
+   - Rate absent: `<td class="data-block-no-rate" title="No exchange rate configured for ...">` (amber, `cursor:help`).
+5. `column-formats` `number-format` pattern is applied to the converted result if present;
+   otherwise `DecimalFormat("#,##0.00")` is used.
+
+Column headers are displayed as-is, including the symbol prefix.
+
+**Cache invalidation:** `DataBlockTranslator` always injects `__exchangeRatesVersion`
+(`ExchangeRateService.getVersion()` - the last-modified epoch millis of `exchange-rates.yaml`)
+into the shared-params copy before computing the checksum.  Saving a rate via
+`ExchangeRateService.addRate` / `deleteRate` rewrites the file, changing `lastModified`,
+which changes the checksum, which causes a cache miss on the next page render.
+
+**Key files:**
+
+| File | Role |
+|---|---|
+| `markdown/code/DataBlockTranslator.resolveTargetCurrency` | Maps column prefix to target ISO code |
+| `markdown/code/DataBlockTranslator.convertAndRenderCurrencyCell` | Performs lookup and formats the cell |
+| `cash/ExchangeRates.java` | Static in-memory rate map; `getExchangeRate` derives cross-rates |
+| `service/ExchangeRateService.java` | Loads/saves `exchange-rates.yaml`; drives `ExchangeRates` mutations |
+| `static/css/style.css` | `.data-block-no-rate` (amber) and `.data-block-currency-error` (red) classes |
+
+## Column Formats (`column-formats`)
+
+`column-formats` is an optional top-level key in a data block that maps column names
+(case-insensitive) to a `ColumnFormatConfig`:
+
+| Sub-key | Type | Description |
+|---|---|---|
+| `number-format` | `java.text.DecimalFormat` pattern | Applied to any `Number` value in that column, e.g. `"#,##0.00"` |
+
+Columns without an entry fall back to the existing defaults (`%,.2f` for float/decimal types,
+plain `toString()` for integers). The design is intentionally open for future format types
+(`date-format`, `string-transform`, ...) by adding fields to `ColumnFormatConfig`.
+
+**Key files:**
+
+| File | Role |
+|---|---|
+| `markdown/code/datablock/YamlCodeblockConfig.ColumnFormatConfig` | POJO holding format fields |
+| `markdown/code/DataBlockTranslator.createTdTag` | Applies formats when rendering each `<td>` |
+| `markdown/code/DataBlockTranslator.findFormatConfig` | Case-insensitive column-name lookup |
+
+## Parameter Registry
+
+`ParameterBlockTranslator` processes `` ```parameter `` blocks first and stores named values in a
+request-scoped `ParameterRegistry`. These shared parameters are automatically merged into every
+subsequent `DataBlockTranslator` execution on the same page (shared params **override** YAML-local
+params).
