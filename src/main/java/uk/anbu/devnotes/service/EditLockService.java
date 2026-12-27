@@ -103,6 +103,12 @@ public class EditLockService {
         return result[0];
     }
 
+    /** Whether someone has {@code filename} open in the editor. */
+    public boolean isLocked(String filename) {
+        return locks.entrySet().stream().anyMatch(lock -> !lock.getValue().isExpired()
+                && lock.getKey().replaceFirst("^[/\\\\]+", "").equalsIgnoreCase(filename));
+    }
+
     /**
      * Release the edit lock if the supplied token matches the current owner.
      */

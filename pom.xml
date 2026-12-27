@@ -16,6 +16,7 @@
     <properties>
         <java.version>21</java.version>
         <jte.version>3.2.5</jte.version>
+        <springdoc.version>3.3.1</springdoc.version>
         <jgit.version>7.3.0.202506031305-r</jgit.version>
         <comonmark.version>0.27.0</comonmark.version>
         <plantuml.version>1.2025.2</plantuml.version>
@@ -123,6 +124,13 @@
             <groupId>org.seleniumhq.selenium</groupId>
             <artifactId>selenium-java</artifactId>
             <version>4.33.0</version>
+        </dependency>
+
+        <!-- OpenAPI document for /api -->
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-api</artifactId>
+            <version>${springdoc.version}</version>
         </dependency>
 
         <!-- jackson -->

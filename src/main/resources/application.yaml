@@ -14,6 +14,9 @@ devnotes:
   chromeDriverLocation:
   sql.maxRows: 1000
 
+# OpenAPI document at /v3/api-docs; only /api is meant for agents
+springdoc.paths-to-match: /api/**
+
 # jte configuration
 gg.jte:
   templateLocation:

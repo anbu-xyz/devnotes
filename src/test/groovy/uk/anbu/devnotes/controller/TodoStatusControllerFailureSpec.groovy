@@ -4,6 +4,8 @@ import org.springframework.http.HttpStatus
 import spock.lang.Specification
 import spock.lang.TempDir
 import uk.anbu.devnotes.service.ConfigService
+import uk.anbu.devnotes.service.EditLockService
+import uk.anbu.devnotes.service.TodoService
 
 import java.nio.file.Files
 import java.nio.file.Path
@@ -20,7 +22,8 @@ class TodoStatusControllerFailureSpec extends Specification {
     TodoStatusController controller
 
     def setup() {
-        controller = new TodoStatusController(Stub(ConfigService) { getDocsDirectory() >> tempDir.toString() })
+        def config = Stub(ConfigService) { getDocsDirectory() >> tempDir.toString() }
+        controller = new TodoStatusController(config, new TodoService(config, new EditLockService()))
         Files.createDirectory(tempDir.resolve("folder"))
     }
 

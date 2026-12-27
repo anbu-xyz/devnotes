@@ -91,6 +91,9 @@ public class TodoConfig {
     @Data
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public static class TodoItem {
+        /** Set for items added or changed through the API, which refers to items by it. */
+        private String id;
+
         private String summary;
 
         @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd")

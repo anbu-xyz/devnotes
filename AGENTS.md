@@ -189,6 +189,7 @@ Read the file for the area you are working on. If you change a feature, update i
 | [data-blocks.md](docs/agents/data-blocks.md) | `data` blocks, currency conversion, column formats, parameters |
 | [rest-blocks.md](docs/agents/rest-blocks.md) | `rest` blocks |
 | [todo-blocks.md](docs/agents/todo-blocks.md) | `todo` blocks |
+| [todo-api.md](docs/agents/todo-api.md) | REST API and OpenAPI document for todo items |
 | [database-metadata.md](docs/agents/database-metadata.md) | `database-metadata` blocks, schema diff, metadata fetch |
 | [block-editor.md](docs/agents/block-editor.md) | Editing a rendered block in place |
 | [front-matter-and-slides.md](docs/agents/front-matter-and-slides.md) | YAML front-matter and slide decks |

@@ -5,6 +5,8 @@ import org.springframework.http.HttpStatus
 import spock.lang.Specification
 import spock.lang.TempDir
 import uk.anbu.devnotes.service.ConfigService
+import uk.anbu.devnotes.service.EditLockService
+import uk.anbu.devnotes.service.TodoService
 
 import java.nio.file.Files
 import java.nio.file.Path
@@ -22,7 +24,7 @@ class TodoStatusControllerSpec extends Specification {
     def setup() {
         configService = Mock(ConfigService)
         configService.getDocsDirectory() >> tempDir.toString()
-        controller = new TodoStatusController(configService)
+        controller = new TodoStatusController(configService, new TodoService(configService, new EditLockService()))
     }
 
     // ── helpers ───────────────────────────────────────────────────────────────

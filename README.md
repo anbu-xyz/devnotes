@@ -1349,20 +1349,41 @@ node node_modules\esbuild\bin\esbuild entry.js `
 
 ## SSL Certificate config
 
-To generate local SSL certificates for testing purposes, you can use the following command:
+The app serves HTTPS with `tls/localtls.crt` and `tls/localtls.key`, which are not in git. Create them from
+the project folder (this overwrites existing files):
 
-```
-openssl req -nodes -x509 -sha256 -newkey rsa:4096 \
-  -keyout tls/localtls.key \
-  -out tls/localtls.crt \
-  -days 365 \
-  -subj "/C=GB/ST=London/L=London/O=Dev/OU=Lab/CN=localhost" \
-  -addext 'subjectAltName = IP:192.168.1.103,DNS:localhost'
+```bash
+MSYS_NO_PATHCONV=1 openssl req -x509 -newkey rsa:2048 -nodes -days 825 \
+  -keyout tls/localtls.key -out tls/localtls.crt \
+  -subj "/CN=localhost" -addext "subjectAltName=DNS:localhost,IP:127.0.0.1,IP:::1"
 ```
 
-You may have to adjust the IP and DNS values in the subjectAltName extension to match your local setup.
+`MSYS_NO_PATHCONV=1` stops Git Bash on Windows from rewriting `/CN=localhost` as a path. The
+`subjectAltName` lists the host names and addresses clients use, without ports.
 
-Prefix `MSYS_NO_PATHCONV=1` to the command to avoid path conversion issues on Windows with Git Bash.
+Check what a certificate covers and when it expires:
+
+```bash
+openssl x509 -in tls/localtls.crt -noout -subject -enddate -ext subjectAltName
+```
+
+The certificate is self-signed, so each client has to be told to trust it.
+
+```bash
+# Windows: Chrome, Edge and other programs using the Windows store, for your account only
+certutil -user -addstore Root tls/localtls.crt
+
+# curl, one call at a time (--ssl-no-revoke is for curl on Windows)
+curl --ssl-no-revoke --cacert tls/localtls.crt https://localhost:8443/api/v1/todos
+
+# Debian or Ubuntu, including WSL
+sudo cp tls/localtls.crt /usr/local/share/ca-certificates/devnotes.crt && sudo update-ca-certificates
+
+# Node.js programs
+export NODE_EXTRA_CA_CERTS="$PWD/tls/localtls.crt"
+```
+
+Trust the new certificate again after replacing it.
 
 ## License
 

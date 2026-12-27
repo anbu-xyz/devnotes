@@ -1,12 +1,6 @@
 package uk.anbu.devnotes.controller;
 
 import uk.anbu.devnotes.util.DocsPaths;
-import com.fasterxml.jackson.annotation.JsonInclude;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
-import com.fasterxml.jackson.dataformat.yaml.YAMLGenerator;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.commonmark.node.HtmlBlock;
@@ -19,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import uk.anbu.devnotes.markdown.code.TodoBlockTranslator;
 import uk.anbu.devnotes.markdown.code.todo.TodoConfig;
+import uk.anbu.devnotes.service.TodoService;
 import uk.anbu.devnotes.service.ConfigService;
 
 import java.nio.file.Files;
@@ -28,8 +23,6 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Map;
 import java.util.Optional;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import static uk.anbu.devnotes.util.FileBasedCache.generateHash;
 
@@ -39,10 +32,9 @@ import static uk.anbu.devnotes.util.FileBasedCache.generateHash;
 @Slf4j
 public class TodoStatusController {
 
-    private static final Pattern TODO_FENCE =
-            Pattern.compile("(```todo[^\\r\\n]*\\r?\\n)(.*?)(\\r?\\n[ \\t]*```)", Pattern.DOTALL);
-
     private final ConfigService configService;
+
+    private final TodoService todoService;
 
     /**
      * Advances the status of a single todo item and returns the re-rendered widget HTML.
@@ -77,14 +69,11 @@ public class TodoStatusController {
                         .body("markdown file not found: " + markdownFileOpt.get());
             }
 
-            var content = Files.readString(mdPathOpt.get());
-            var result = updateTodoStatus(content, todoIdOpt.get(), itemIndex);
+            var result = updateTodoStatus(mdPathOpt.get(), todoIdOpt.get(), itemIndex);
             if (result.isEmpty()) {
                 return ResponseEntity.status(HttpStatus.NOT_FOUND)
                         .body("todo block not found: " + todoIdOpt.get());
             }
-
-            Files.writeString(mdPathOpt.get(), result.get().updatedMarkdown());
 
             var html = new TodoBlockTranslator()
                     .translate(result.get().newYaml())
@@ -108,53 +97,21 @@ public class TodoStatusController {
         return Optional.empty();
     }
 
-    /**
-     * Finds the {@code ```todo} fence whose YAML body hash matches {@code todoId},
-     * advances the status of item at {@code itemIndex}, re-serialises the YAML, and
-     * substitutes it back into the full markdown string.
-     *
-     * @return the updated markdown content + new YAML body, or empty if no matching block found
-     */
-    private Optional<UpdateResult> updateTodoStatus(String content, String todoId, int itemIndex)
+    /** Advances the status of item {@code itemIndex} in the block identified by {@code todoId}. */
+    private Optional<TodoService.BlockUpdate> updateTodoStatus(Path file, String todoId, int itemIndex)
             throws Exception {
-        var matcher = TODO_FENCE.matcher(content);
-        var sb = new StringBuilder();
-        String newYaml = null;
-
-        while (matcher.find()) {
-            var yamlBody = matcher.group(2);
-            if (generateHash(yamlBody.stripTrailing()).equals(todoId)) {
-                newYaml = advanceItemStatus(yamlBody, itemIndex);
-                // stripTrailing() prevents an extra blank line appearing before the
-                // closing fence when Jackson appends a trailing newline.
-                matcher.appendReplacement(sb,
-                        Matcher.quoteReplacement(matcher.group(1) + newYaml.stripTrailing() + matcher.group(3)));
-            } else {
-                matcher.appendReplacement(sb, Matcher.quoteReplacement(matcher.group()));
-            }
-        }
-        matcher.appendTail(sb);
-
-        return newYaml != null ? Optional.of(new UpdateResult(sb.toString(), newYaml)) : Optional.empty();
+        return todoService.updateBlock(file, todoId, config -> {
+            var item = itemAt(config, itemIndex);
+            item.setStatus(nextStatus(item.getStatus()));
+        });
     }
 
-    /**
-     * Parses {@code yamlBody}, advances the status of item at {@code itemIndex},
-     * and re-serialises to YAML (null fields omitted, no doc-start marker).
-     */
-    private String advanceItemStatus(String yamlBody, int itemIndex) throws Exception {
-        var mapper = buildMapper();
-        var config = mapper.readValue(yamlBody, TodoConfig.class);
+    private TodoConfig.TodoItem itemAt(TodoConfig config, int itemIndex) {
         var items = config.getItems();
-
         if (itemIndex < 0 || itemIndex >= items.size()) {
             throw new IllegalArgumentException("itemIndex out of range: " + itemIndex);
         }
-
-        var item = items.get(itemIndex);
-        item.setStatus(nextStatus(item.getStatus()));
-
-        return mapper.writeValueAsString(config);
+        return items.get(itemIndex);
     }
 
     private TodoConfig.TodoStatus nextStatus(TodoConfig.TodoStatus current) {
@@ -202,15 +159,12 @@ public class TodoStatusController {
                         .body("markdown file not found: " + markdownFileOpt.get());
             }
 
-            var content = Files.readString(mdPathOpt.get());
-            var result = prependTodoItem(content, todoIdOpt.get(),
+            var result = prependTodoItem(mdPathOpt.get(), todoIdOpt.get(),
                     summaryOpt.get(), dueStr, description, statusStr);
             if (result.isEmpty()) {
                 return ResponseEntity.status(HttpStatus.NOT_FOUND)
                         .body("todo block not found: " + todoIdOpt.get());
             }
-
-            Files.writeString(mdPathOpt.get(), result.get().updatedMarkdown());
 
             var html = new TodoBlockTranslator()
                     .translate(result.get().newYaml())
@@ -224,34 +178,16 @@ public class TodoStatusController {
         }
     }
 
-    private Optional<UpdateResult> prependTodoItem(String content, String todoId,
-                                                    String summary, String dueStr,
-                                                    String description, String statusStr)
+    private Optional<TodoService.BlockUpdate> prependTodoItem(Path file, String todoId,
+                                                                String summary, String dueStr,
+                                                                String description, String statusStr)
             throws Exception {
-        var matcher = TODO_FENCE.matcher(content);
-        var sb = new StringBuilder();
-        String newYaml = null;
-
-        while (matcher.find()) {
-            var yamlBody = matcher.group(2);
-            if (generateHash(yamlBody.stripTrailing()).equals(todoId)) {
-                newYaml = buildItemPrependedYaml(yamlBody, summary, dueStr, description, statusStr);
-                matcher.appendReplacement(sb,
-                        Matcher.quoteReplacement(matcher.group(1) + newYaml.stripTrailing() + matcher.group(3)));
-            } else {
-                matcher.appendReplacement(sb, Matcher.quoteReplacement(matcher.group()));
-            }
-        }
-        matcher.appendTail(sb);
-
-        return newYaml != null ? Optional.of(new UpdateResult(sb.toString(), newYaml)) : Optional.empty();
+        return todoService.updateBlock(file, todoId,
+                config -> prependItem(config, summary, dueStr, description, statusStr));
     }
 
-    private String buildItemPrependedYaml(String yamlBody, String summary, String dueStr,
-                                           String description, String statusStr) throws Exception {
-        var mapper = buildMapper();
-        var config = mapper.readValue(yamlBody, TodoConfig.class);
-
+    private void prependItem(TodoConfig config, String summary, String dueStr,
+                             String description, String statusStr) {
         var newItem = new TodoConfig.TodoItem();
         newItem.setSummary(summary);
         newItem.setCreated(LocalDate.now());
@@ -276,7 +212,6 @@ public class TodoStatusController {
             items.addAll(config.getItems());
         }
         config.setItems(items);
-        return mapper.writeValueAsString(config);
     }
 
     // ── edit-item ─────────────────────────────────────────────────────────────
@@ -324,15 +259,12 @@ public class TodoStatusController {
                         .body("markdown file not found: " + markdownFileOpt.get());
             }
 
-            var content = Files.readString(mdPathOpt.get());
-            var result = updateTodoItem(content, todoIdOpt.get(), itemIndex,
+            var result = updateTodoItem(mdPathOpt.get(), todoIdOpt.get(), itemIndex,
                     summaryOpt.get(), dueStr, description, statusStr);
             if (result.isEmpty()) {
                 return ResponseEntity.status(HttpStatus.NOT_FOUND)
                         .body("todo block not found: " + todoIdOpt.get());
             }
-
-            Files.writeString(mdPathOpt.get(), result.get().updatedMarkdown());
 
             var html = new TodoBlockTranslator()
                     .translate(result.get().newYaml())
@@ -346,41 +278,16 @@ public class TodoStatusController {
         }
     }
 
-    private Optional<UpdateResult> updateTodoItem(String content, String todoId, int itemIndex,
-                                                   String summary, String dueStr,
-                                                   String description, String statusStr)
+    private Optional<TodoService.BlockUpdate> updateTodoItem(Path file, String todoId, int itemIndex,
+                                                             String summary, String dueStr,
+                                                             String description, String statusStr)
             throws Exception {
-        var matcher = TODO_FENCE.matcher(content);
-        var sb = new StringBuilder();
-        String newYaml = null;
-
-        while (matcher.find()) {
-            var yamlBody = matcher.group(2);
-            if (generateHash(yamlBody.stripTrailing()).equals(todoId)) {
-                newYaml = buildItemEditedYaml(yamlBody, itemIndex, summary, dueStr, description, statusStr);
-                matcher.appendReplacement(sb,
-                        Matcher.quoteReplacement(matcher.group(1) + newYaml.stripTrailing() + matcher.group(3)));
-            } else {
-                matcher.appendReplacement(sb, Matcher.quoteReplacement(matcher.group()));
-            }
-        }
-        matcher.appendTail(sb);
-
-        return newYaml != null ? Optional.of(new UpdateResult(sb.toString(), newYaml)) : Optional.empty();
+        return todoService.updateBlock(file, todoId,
+                config -> editItem(itemAt(config, itemIndex), summary, dueStr, description, statusStr));
     }
 
-    private String buildItemEditedYaml(String yamlBody, int itemIndex, String summary,
-                                        String dueStr, String description,
-                                        String statusStr) throws Exception {
-        var mapper = buildMapper();
-        var config = mapper.readValue(yamlBody, TodoConfig.class);
-        var items = config.getItems();
-
-        if (itemIndex < 0 || itemIndex >= items.size()) {
-            throw new IllegalArgumentException("itemIndex out of range: " + itemIndex);
-        }
-
-        var item = items.get(itemIndex);
+    private void editItem(TodoConfig.TodoItem item, String summary, String dueStr,
+                          String description, String statusStr) {
         item.setSummary(summary);
         item.setDue(dueStr != null ? LocalDate.parse(dueStr) : null);
         item.setDescription(description);
@@ -394,8 +301,6 @@ public class TodoStatusController {
         } else {
             item.setStatus(null);
         }
-
-        return mapper.writeValueAsString(config);
     }
 
     // ── save-filters ──────────────────────────────────────────────────────────
@@ -432,56 +337,32 @@ public class TodoStatusController {
                         .body("markdown file not found: " + markdownFileOpt.get());
             }
 
-            var content = Files.readString(mdPathOpt.get());
-            var result = updateFilters(content, todoIdOpt.get(), notStarted, inProgress, completed);
+            var result = updateFilters(mdPathOpt.get(), todoIdOpt.get(), notStarted, inProgress, completed);
             if (result.isEmpty()) {
                 return ResponseEntity.status(HttpStatus.NOT_FOUND)
                         .body("todo block not found: " + todoIdOpt.get());
             }
-
-            Files.writeString(mdPathOpt.get(), result.get().updatedMarkdown());
-            return ResponseEntity.ok(result.get().newTodoId());
+            return ResponseEntity.ok(generateHash(result.get().newYaml().stripTrailing()));
         } catch (Exception e) {
             log.error("Error saving todo filters", e);
             return ResponseEntity.internalServerError().body("error: " + e.getMessage());
         }
     }
 
-    private Optional<FilterUpdateResult> updateFilters(String content, String todoId,
-                                                        boolean notStarted, boolean inProgress,
-                                                        boolean completed) throws Exception {
-        var matcher = TODO_FENCE.matcher(content);
-        var sb = new StringBuilder();
-        String newTodoId = null;
-
-        while (matcher.find()) {
-            var yamlBody = matcher.group(2);
-            if (generateHash(yamlBody.stripTrailing()).equals(todoId)) {
-                var newYaml = updateConfigFilters(yamlBody, notStarted, inProgress, completed);
-                newTodoId = generateHash(newYaml.stripTrailing());
-                matcher.appendReplacement(sb,
-                        Matcher.quoteReplacement(matcher.group(1) + newYaml.stripTrailing() + matcher.group(3)));
-            } else {
-                matcher.appendReplacement(sb, Matcher.quoteReplacement(matcher.group()));
-            }
-        }
-        matcher.appendTail(sb);
-
-        return newTodoId != null
-                ? Optional.of(new FilterUpdateResult(sb.toString(), newTodoId))
-                : Optional.empty();
+    private Optional<TodoService.BlockUpdate> updateFilters(Path file, String todoId,
+                                                            boolean notStarted, boolean inProgress,
+                                                            boolean completed) throws Exception {
+        return todoService.updateBlock(file, todoId,
+                config -> updateConfigFilters(config, notStarted, inProgress, completed));
     }
 
     /**
-     * Parses {@code yamlBody}, sets the {@code filters} section according to the
-     * given visibility flags, and re-serialises. When all are visible the
+     * Sets the {@code filters} section according to the given visibility flags. When all are visible the
      * {@code filters} key is omitted entirely, keeping the YAML clean.
      */
-    private String updateConfigFilters(String yamlBody,
-                                       boolean notStarted, boolean inProgress,
-                                       boolean completed) throws Exception {
-        var mapper = buildMapper();
-        var config = mapper.readValue(yamlBody, TodoConfig.class);
+    private void updateConfigFilters(TodoConfig config,
+                                     boolean notStarted, boolean inProgress,
+                                     boolean completed) {
 
         if (notStarted && inProgress && completed) {
             config.setFilters(null);
@@ -492,21 +373,6 @@ public class TodoStatusController {
             f.setCompleted(!completed   ? Boolean.FALSE : null);
             config.setFilters(f);
         }
-
-        return mapper.writeValueAsString(config);
     }
 
-    private record FilterUpdateResult(String updatedMarkdown, String newTodoId) {}
-
-    private ObjectMapper buildMapper() {
-        var factory = new YAMLFactory()
-                .disable(YAMLGenerator.Feature.WRITE_DOC_START_MARKER)
-                .enable(YAMLGenerator.Feature.MINIMIZE_QUOTES);
-        return new ObjectMapper(factory)
-                .registerModule(new JavaTimeModule())
-                .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
-                .setSerializationInclusion(JsonInclude.Include.NON_NULL);
-    }
-
-    private record UpdateResult(String updatedMarkdown, String newYaml) {}
 }
