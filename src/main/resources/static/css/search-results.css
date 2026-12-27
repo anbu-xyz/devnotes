@@ -101,3 +101,44 @@
 .search-no-results strong {
     color: #29b4fd;
 }
+
+/* Matching lines (ripgrep results) */
+.search-result-matches {
+    margin-top: 0.35rem;
+    padding: 0.4rem 0.7rem;
+    background-color: #1a1a1a;
+    border-left: 3px solid #29b4fd33;
+    border-radius: 0 3px 3px 0;
+    color: #a0a0a0;
+    font-size: 0.75rem;
+    font-family: 'Courier New', Courier, monospace;
+}
+
+.search-match {
+    display: flex;
+    gap: 0.75rem;
+}
+
+.search-match-line {
+    min-width: 2.5rem;
+    text-align: right;
+    color: #555;
+    user-select: none;
+}
+
+.search-match-text {
+    white-space: pre-wrap;
+    word-break: break-word;
+    min-width: 0;
+}
+
+.search-match-text mark {
+    background-color: #29b4fd33;
+    color: #e0e0e0;
+    border-radius: 2px;
+}
+
+.search-match-more {
+    margin-left: 3.25rem;
+    color: #666;
+}

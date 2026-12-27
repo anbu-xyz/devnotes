@@ -1,3 +1,4 @@
+@import uk.anbu.devnotes.types.SearchMatch
 @import uk.anbu.devnotes.types.SearchResult
 @import uk.anbu.devnotes.types.SearchResultList
 @import java.util.List
@@ -50,7 +51,16 @@
                 <a href="/markdown?filename=${result.fileName()}" class="search-result-link">
                     <i class="fas fa-file-alt"></i>${result.fileName()}
                 </a>
-                @if(result.preview() != null && !result.preview().isEmpty())
+                @if(!result.matches().isEmpty())
+                    <div class="search-result-matches">
+                        @for(SearchMatch match : result.matches())
+                            <div class="search-match"><span class="search-match-line">${match.lineNumber()}</span><span class="search-match-text">@for(SearchMatch.Segment segment : match.segments())@if(segment.highlighted())<mark>${segment.text()}</mark>@else${segment.text()}@endif@endfor</span></div>
+                        @endfor
+                        @if(result.hiddenMatches() > 0)
+                            <div class="search-match-more">+${result.hiddenMatches()} more matching line${result.hiddenMatches() == 1 ? "" : "s"}</div>
+                        @endif
+                    </div>
+                @elseif(result.preview() != null && !result.preview().isEmpty())
                     <div class="search-result-preview">${result.preview()}</div>
                 @endif
             </li>

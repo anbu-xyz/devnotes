@@ -1,6 +1,6 @@
 package uk.anbu.devnotes.module;
 
-import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.FileUtils;
 import uk.anbu.devnotes.types.SearchResult;
 import uk.anbu.devnotes.types.SearchResultList;
@@ -11,12 +11,23 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-@RequiredArgsConstructor
+@Slf4j
 public class SearchExecutor {
     private final String docsDirectory;
+    private final Optional<Path> ripgrep;
+
+    public SearchExecutor(String docsDirectory) {
+        this(docsDirectory, RipgrepSearch.findOnPath());
+    }
+
+    SearchExecutor(String docsDirectory, Optional<Path> ripgrep) {
+        this.docsDirectory = docsDirectory;
+        this.ripgrep = ripgrep;
+    }
 
     public SearchResultList search(String searchPath, String searchParams,
                                    boolean caseSensitive) throws IOException {
@@ -33,6 +44,19 @@ public class SearchExecutor {
             throw new IOException("Invalid docs directory: " + docsDirectory);
         }
         var extensionsToSearch = new String[]{"md"};
+
+        if (ripgrep.isPresent() && searchParams != null && !searchParams.isBlank()) {
+            var patterns = regex ? List.of(searchParams) : List.of(searchParams.trim().split("\\s+"));
+            try {
+                var found = new RipgrepSearch(ripgrep.get())
+                        .search(Path.of(docsDirectory), baseSearchPath, patterns, caseSensitive, regex);
+                return new SearchResultList(Arrays.asList(extensionsToSearch), found);
+            } catch (IOException e) {
+                // e.g. a regex using Java-only syntax such as lookahead
+                log.warn("Ripgrep search failed, using the built-in search: {}", e.getMessage());
+            }
+        }
+
         var files = FileUtils.listFiles(baseSearchPath.toFile(), extensionsToSearch, true);
 
         List<SearchResult> results = new ArrayList<>();

@@ -10,7 +10,7 @@ class SearchExecutorSpec extends Specification {
     SearchExecutor searchExecutor
 
     def setup() {
-        searchExecutor = new SearchExecutor(tempDir.absolutePath)
+        searchExecutor = new SearchExecutor(tempDir.absolutePath, Optional.empty())
     }
 
     def "should find matches in files case sensitive"() {
@@ -104,7 +104,7 @@ class SearchExecutorSpec extends Specification {
 
     def "should throw IOException for invalid directory"() {
         given:
-        searchExecutor = new SearchExecutor("/nonexistent/path")
+        searchExecutor = new SearchExecutor("/nonexistent/path", Optional.empty())
 
         when:
         searchExecutor.search("", "test", false)
