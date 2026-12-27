@@ -103,17 +103,35 @@ public class DataBlockTranslator {
             }
         }
 
-        html = directlyRead(config, mdName, effectiveParams);
-        html.ifPresent(node -> saveNodeToCache(node, markdownFile, config, effectiveParams));
-        return html;
+        return readAndCache(config, markdownFile, effectiveParams);
     }
 
-    private Optional<Node> directlyRead(YamlCodeblockConfig config, String mdName, Map<String, Object> sharedParams) {
+    /** Errors are not cached, so the query runs again once the cause has been fixed. */
+    private Optional<Node> readAndCache(YamlCodeblockConfig config, MarkdownFile markdownFile,
+                                        Map<String, Object> sharedParams) {
+        var rendered = directlyRead(config, markdownFile == null ? "" : markdownFile.fileName(), sharedParams);
+        if (rendered.cacheable()) {
+            saveNodeToCache(rendered.node(), markdownFile, config, sharedParams);
+        }
+        return Optional.of(rendered.node());
+    }
+
+    private record Rendered(Node node, boolean cacheable) {
+        static Rendered result(Node node) {
+            return new Rendered(node, true);
+        }
+
+        static Rendered error(Node node) {
+            return new Rendered(node, false);
+        }
+    }
+
+    private Rendered directlyRead(YamlCodeblockConfig config, String mdName, Map<String, Object> sharedParams) {
         // Resolve datasource
         String source = config.getSource();
         if (source == null || source.isEmpty()) {
             ContainerTag<?> err = div().withText("Error: 'source' not specified in data block (" + mdName + ").");
-            return Optional.of(toHtmlBlock(err));
+            return Rendered.error(toHtmlBlock(err));
         }
 
         // allow source strings like 'database/datasourceName' or just the name
@@ -127,14 +145,14 @@ public class DataBlockTranslator {
         if (dsConfig == null) {
             ContainerTag<?> err = div()
                     .withText("Error: DataSource '" + dataSourceName + "' not configured (" + mdName + ").");
-            return Optional.of(toHtmlBlock(err));
+            return Rendered.error(toHtmlBlock(err));
         }
 
         // Extract query
         String query = config.getQuery();
         if (query == null || query.isEmpty()) {
             ContainerTag<?> err = div().withText("Error: 'query' not specified in data block (" + mdName + ").");
-            return Optional.of(toHtmlBlock(err));
+            return Rendered.error(toHtmlBlock(err));
         }
 
         // Extract options in a type-safe way
@@ -151,25 +169,25 @@ public class DataBlockTranslator {
             }
             cleanNullColumns(rows);
             if (rows.isEmpty() || rows.getFirst().isEmpty()) {
-                return Optional.of(toHtmlBlock(span()));
+                return Rendered.result(toHtmlBlock(span()));
             }
         } catch (Exception e) {
-            return errorBlock(config, mdName, sharedParams, e.getMessage(), dataSourceName);
+            return Rendered.error(errorBlock(config, mdName, sharedParams, e.getMessage(), dataSourceName));
         }
 
         // If columns not provided, infer from first row
         var columns = readColumnsData(config, rows);
 
         if (columns.size() == 1 && config.isCombineSingleColumn()) {
-            return Optional.of(combineIfSingleColumn(rows, maxRowsReached, config.checksum(sharedParams)));
+            return Rendered.result(combineIfSingleColumn(rows, maxRowsReached, config.checksum(sharedParams)));
         }
 
 
         HtmlBlock node = htmlFallbackTable(config, rows, maxRowsReached, sharedParams);
-        return Optional.of(node);
+        return Rendered.result(node);
     }
 
-    private static Optional<Node> errorBlock(YamlCodeblockConfig config, String mdName,
+    private static Node errorBlock(YamlCodeblockConfig config, String mdName,
                                                    Map<String, Object> sharedParams, String errMessage,
                                                    String dataSourceName) {
         String errorMessage = "Error executing query against datasource '" + dataSourceName
@@ -188,7 +206,7 @@ public class DataBlockTranslator {
             .with(err)
             .with(div().withClass("block-id-display")
                     .withText("Block ID: " + checksum));
-        return Optional.of(toHtmlBlock(wrapper));
+        return toHtmlBlock(wrapper);
     }
 
     private static Optional<Node> readCached(MarkdownFile markdownFile, YamlCodeblockConfig config, Map<String, Object> sharedParams) {
@@ -201,7 +219,8 @@ public class DataBlockTranslator {
                 Path outputFile = markdownFile.fullPath().getParent().resolve(generatedFileName);
                 if (outputFile.toFile().exists()) {
                     // Use FileBasedCache helper to read and log
-                    String cached = FileBasedCache.readFromFile(outputFile, generatedFileName);
+                    // an unreadable file throws, and the query is run again
+                    String cached = Files.readString(outputFile);
                     var html = new HtmlBlock();
                     html.setLiteral(cached);
                     return Optional.of(html);
@@ -831,9 +850,7 @@ public class DataBlockTranslator {
         ObjectMapper yamlMapper = new ObjectMapper(new YAMLFactory());
         try {
             YamlCodeblockConfig config = yamlMapper.readValue(dataConfig, YamlCodeblockConfig.class);
-            var html = directlyRead(config, markdownFile == null ? "" : markdownFile.fileName(), sharedParams);
-            html.ifPresent(node -> saveNodeToCache(node, markdownFile, config, sharedParams));
-            return html;
+            return readAndCache(config, markdownFile, sharedParams);
         } catch (Exception e) {
             ContainerTag<?> err = div().withText("Error parsing data block YAML for refresh: " + e.getMessage());
             return Optional.of(toHtmlBlock(err));

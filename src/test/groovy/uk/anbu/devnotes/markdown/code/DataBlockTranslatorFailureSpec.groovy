@@ -2,7 +2,6 @@ package uk.anbu.devnotes.markdown.code
 
 import org.commonmark.parser.Parser
 import org.jsoup.Jsoup
-import spock.lang.PendingFeature
 import spock.lang.Shared
 import spock.lang.Specification
 import spock.lang.TempDir
@@ -57,7 +56,6 @@ class DataBlockTranslatorFailureSpec extends Specification {
         Files.list(docs).withCloseable { it.toList() }.findAll { it.toString().endsWith(".output") }
     }
 
-    @PendingFeature(reason = "the error block is cached, so it is still shown after the database recovers")
     def "a failed query is not cached"() {
         when:
         render(query("SELECT * FROM no_such_table"), page())
@@ -71,7 +69,7 @@ class DataBlockTranslatorFailureSpec extends Specification {
         translator(null).renderDataBlock(query("SELECT 1"), null).get().literal.contains("not configured")
     }
 
-    def "a cache that cannot be read is reported on the page"() {
+    def "a cache that cannot be read is ignored"() {
         given:
         def yaml = query("SELECT name, id FROM t ORDER BY id")
         render(yaml, page())
@@ -80,7 +78,7 @@ class DataBlockTranslatorFailureSpec extends Specification {
         Files.createDirectory(cache)
 
         expect:
-        render(yaml, page()).text() == "Error: Unable to read existing output file"
+        render(yaml, page()).text().contains("Alice")
     }
 
     def "a cache that cannot be written does not lose the result"() {

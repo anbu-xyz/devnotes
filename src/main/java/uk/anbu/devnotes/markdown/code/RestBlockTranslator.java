@@ -18,7 +18,10 @@ import uk.anbu.devnotes.util.FileBasedCache;
 
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.TrustManager;
-import javax.net.ssl.X509TrustManager;
+import javax.net.ssl.SSLEngine;
+import javax.net.ssl.X509ExtendedTrustManager;
+import java.io.IOException;
+import java.net.Socket;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -96,7 +99,13 @@ public class RestBlockTranslator {
         if (config.getOutput() != null
                 && config.getOutput().getTemplate() != null
                 && "jte".equalsIgnoreCase(config.getOutput().getTemplateType())) {
-            result = buildFromTemplate(rows, config).orElse(errorBlock("Template rendering failed"));
+            try {
+                result = buildFromTemplate(rows, config);
+            } catch (Exception e) {
+                // returned without caching, so it is rendered again next time
+                log.error("Error rendering rest block template", e);
+                return Optional.of(errorBlock("Error rendering template: " + e.getMessage()));
+            }
         } else {
             result = buildHtmlTable(rows, config, checksum);
         }
@@ -152,10 +161,15 @@ public class RestBlockTranslator {
     private HttpClient buildTrustAllClient(RestCodeblockConfig config) {
         log.warn("REST block: tls-verify=false for url={} - certificate validation is disabled", config.getUrl());
         try {
-            var trustAll = new TrustManager[]{new X509TrustManager() {
+            var trustAll = new TrustManager[]{new X509ExtendedTrustManager() {
+                // the "extended" type also stops the client from checking the host name
                 public X509Certificate[] getAcceptedIssuers() { return new X509Certificate[0]; }
                 public void checkClientTrusted(X509Certificate[] chain, String authType) {}
                 public void checkServerTrusted(X509Certificate[] chain, String authType) {}
+                public void checkClientTrusted(X509Certificate[] chain, String authType, Socket socket) {}
+                public void checkServerTrusted(X509Certificate[] chain, String authType, Socket socket) {}
+                public void checkClientTrusted(X509Certificate[] chain, String authType, SSLEngine engine) {}
+                public void checkServerTrusted(X509Certificate[] chain, String authType, SSLEngine engine) {}
             }};
             var sslContext = SSLContext.getInstance("TLS");
             sslContext.init(null, trustAll, null);
@@ -392,29 +406,25 @@ public class RestBlockTranslator {
     // JTE template rendering
     // -------------------------------------------------------------------------
 
-    private Optional<Node> buildFromTemplate(List<Map<String, Object>> rows, RestCodeblockConfig config) {
-        try {
-            var tempDir = Files.createTempDirectory("jte-rest-templates");
-            var codeResolver = new DirectoryCodeResolver(tempDir);
-            var templateEngine = TemplateEngine.create(codeResolver, ContentType.Html);
+    private Node buildFromTemplate(List<Map<String, Object>> rows, RestCodeblockConfig config)
+            throws IOException {
+        var tempDir = Files.createTempDirectory("jte-rest-templates");
+        var codeResolver = new DirectoryCodeResolver(tempDir);
+        var templateEngine = TemplateEngine.create(codeResolver, ContentType.Html);
 
-            var templateName = "rest-user-template.jte";
-            var templatePath = tempDir.resolve(templateName);
-            Files.writeString(templatePath, config.getOutput().getTemplate());
+        var templateName = "rest-user-template.jte";
+        var templatePath = tempDir.resolve(templateName);
+        Files.writeString(templatePath, config.getOutput().getTemplate());
 
-            Map<String, Object> params = new HashMap<>();
-            params.put("rows", rows);
+        Map<String, Object> params = new HashMap<>();
+        params.put("rows", rows);
 
-            var output = new StringOutput();
-            templateEngine.render(templateName, params, output);
+        var output = new StringOutput();
+        templateEngine.render(templateName, params, output);
 
-            var html = new HtmlBlock();
-            html.setLiteral(output.toString());
-            return Optional.of(html);
-        } catch (Exception e) {
-            log.error("Error rendering rest block template", e);
-            return Optional.of(errorBlock("Error rendering template: " + e.getMessage()));
-        }
+        var html = new HtmlBlock();
+        html.setLiteral(output.toString());
+                return html;
     }
 
     // -------------------------------------------------------------------------
@@ -428,7 +438,8 @@ public class RestBlockTranslator {
         try {
             var outputFile = cacheFilePath(markdownFile, checksum);
             if (outputFile.toFile().exists()) {
-                var cached = FileBasedCache.readFromFile(outputFile, outputFile.getFileName().toString());
+                // an unreadable file throws, and the request is made again
+                var cached = Files.readString(outputFile);
                 var html = new HtmlBlock();
                 html.setLiteral(cached);
                 return Optional.of(html);

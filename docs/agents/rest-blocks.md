@@ -11,7 +11,7 @@ headers:
   Accept: application/json
 body: '{"filter":"active"}'      # optional; used for POST/PUT/PATCH
 timeout-seconds: 30              # optional; default 30
-tls-verify: true                 # optional; default true (false skips cert validation)
+tls-verify: true                 # optional; default true (false skips cert and host name checks)
 jsonpath: "$[*]"                 # optional JSONPath expression
 options:
   columns: [id, title, completed]

@@ -895,7 +895,7 @@ jsonpath: "$.results[*]"
 | `headers`                            | no       | -       | Map of request headers                                                                       |
 | `body`                               | no       | -       | Request body string (typically JSON); used with `POST`/`PUT`/`PATCH`                         |
 | `timeout-seconds`                    | no       | `30`    | HTTP connect + read timeout                                                                  |
-| `tls-verify`                         | no       | `true`  | Set `false` to skip TLS certificate validation (self-signed certs)                           |
+| `tls-verify`                         | no       | `true`  | Set `false` to skip TLS certificate and host name checks (self-signed)                      |
 | `jsonpath`                           | no       | -       | [JSONPath](https://github.com/json-path/JsonPath) expression to extract part of the response |
 | `options.columns`                    | no       | -       | Explicit list of columns to show, in order; inferred from first row when absent              |
 | `options.row-limit`                  | no       | `100`   | Maximum number of rows to render                                                             |

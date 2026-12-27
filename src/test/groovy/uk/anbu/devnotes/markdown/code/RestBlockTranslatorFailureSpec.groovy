@@ -3,7 +3,6 @@ package uk.anbu.devnotes.markdown.code
 import com.github.tomakehurst.wiremock.WireMockServer
 import com.github.tomakehurst.wiremock.core.WireMockConfiguration
 import org.jsoup.Jsoup
-import spock.lang.PendingFeature
 import spock.lang.Shared
 import spock.lang.Specification
 import spock.lang.TempDir
@@ -112,7 +111,6 @@ class RestBlockTranslatorFailureSpec extends Specification {
         error("", url).startsWith("Network error")
     }
 
-    @PendingFeature(reason = "the host name is still checked when tls-verify is false")
     def "turning verification off accepts a certificate for another host name"() {
         given:
         respond("[1]")
@@ -171,7 +169,6 @@ class RestBlockTranslatorFailureSpec extends Specification {
         error('output:\n  template-type: jte\n  template: "@if("\n').startsWith("Error rendering template")
     }
 
-    @PendingFeature(reason = "the template error is cached and keeps being shown")
     def "a broken template is not cached"() {
         given:
         respond("[1]")
@@ -183,7 +180,7 @@ class RestBlockTranslatorFailureSpec extends Specification {
         cacheFiles() == []
     }
 
-    def "an unreadable cache is reported without repeating the request"() {
+    def "an unreadable cache is ignored and the request repeated"() {
         given:
         respond("[1]")
         def file = new MarkdownFile(docs, "page.md")
@@ -193,7 +190,7 @@ class RestBlockTranslatorFailureSpec extends Specification {
         Files.createDirectory(cache)
 
         expect:
-        render("", file).text() == "Error: Unable to read existing output file"
-        server.findAll(anyRequestedFor(anyUrl())).size() == 1
+        render("", file).select(".rest-block-table").size() == 1
+        server.findAll(anyRequestedFor(anyUrl())).size() == 2
     }
 }
