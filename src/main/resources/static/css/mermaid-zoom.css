@@ -1,0 +1,65 @@
+.mz-frame {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+}
+
+.mz-buttons {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 2;
+    display: flex;
+    gap: 0.25rem;
+}
+
+.mz-buttons button {
+    width: 1.75rem;
+    height: 1.75rem;
+    padding: 0;
+    font-size: 1.1rem;
+    line-height: 1;
+    background: #374151;
+    color: #fff;
+    border: 1px solid #6b7280;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.mz-buttons button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+/* below the buttons, and never taller than the window */
+.mz-scroll {
+    margin-top: 2rem;
+    overflow: auto;
+    max-height: calc(100vh - 4rem);
+}
+
+.mz-scroll.mz-draggable {
+    cursor: grab;
+}
+
+.mz-scroll.mz-dragging,
+.mz-scroll.mz-dragging * {
+    cursor: grabbing;
+    user-select: none;
+}
+
+/* grow with the diagram and stay centred while it fits, so no edge is cut off.
+   !important because pages size their own diagrams with more specific selectors */
+.mz-scroll .mermaid.mz-zoomed {
+    display: block !important;
+    width: max-content !important;
+    height: auto !important;
+    max-width: none !important;
+    margin: 0 auto !important;
+    overflow: visible !important;
+}
+
+.mz-scroll .mermaid.mz-zoomed > svg {
+    display: block;
+    margin: 0 auto;
+}

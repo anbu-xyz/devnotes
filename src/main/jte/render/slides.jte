@@ -34,6 +34,8 @@
         </button>
         <div hidden id="dl-current-directory-name">${directoryName}</div>
         <script src="/generated/js/prism-bundle.js"></script>
+        <link rel="stylesheet" href="/css/mermaid-zoom.css">
+        <script src="/js/mermaid-zoom.js"></script>
         <script src="/generated/js/mermaid.min.js"></script>
         <script src="/js/excalidraw-view.js"></script>
         <script>

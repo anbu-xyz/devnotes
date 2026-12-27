@@ -21,6 +21,7 @@ A browser-based split-pane editor for authoring and previewing Mermaid diagrams 
 |---|---|
 | `controller/MermaidPlaygroundController.java` | GET + 2× POST endpoints; autosave path logic |
 | `src/main/jte/render/mermaid-playground.jte` | Split-pane UI (editor, live Mermaid preview, save/save-as, fullscreen, download SVG, reset) |
+| `static/js/mermaid-zoom.js`, `static/css/mermaid-zoom.css` | Zoom buttons and drag-to-pan on every rendered Mermaid diagram (playground, pages, `.mmd` files, slides) |
 | `test/.../MermaidPlaygroundControllerSpec.groovy` | Spock specs: default content, autosave, save-as, path-traversal rejection, template error |
 
 ---

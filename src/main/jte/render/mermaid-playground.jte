@@ -12,12 +12,12 @@
         html, body { height: 100%; margin: 0; }
         body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; }
         .container { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; height: 100vh; padding: 1rem; box-sizing: border-box; }
-        .panel { background: #0f1724; color: #e6edf3; border-radius: 6px; padding: 0.75rem; box-sizing: border-box; display: flex; flex-direction: column; }
+        .panel { background: #0f1724; min-height: 0; min-width: 0; color: #e6edf3; border-radius: 6px; padding: 0.75rem; box-sizing: border-box; display: flex; flex-direction: column; }
         .panel .header { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.5rem; }
         .panel .title { font-weight: 600; font-size: 0.95rem; }
         textarea#editor { width: 100%; height: 100%; resize: none; background: #0b1220; color: #dbeafe; border: 1px solid #233044; padding: 0.75rem; font-family: menlo, Monaco, 'Courier New', monospace; font-size: 0.95rem; border-radius: 4px; box-sizing: border-box; flex: 1 1 auto; }
         /* Make the preview use all available vertical space and allow the diagram to stretch */
-        #preview { overflow: auto; flex: 1 1 auto; display: flex; align-items: stretch; justify-content: center; padding: 0.5rem; }
+        #preview { overflow: auto; flex: 1 1 auto; min-height: 0; display: flex; align-items: stretch; justify-content: center; padding: 0.5rem; }
         /* Ensure the mermaid wrapper fills the preview space */
         #preview .mermaid { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
         /* Make SVG fill available space in preview (may change aspect ratio) */
@@ -28,6 +28,12 @@
         .error { margin-top: 0.5rem; color: #fecaca; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace; font-size: 0.85rem; }
         /* make SVG scale nicely inside preview - allow it to fill container height set earlier */
         #preview svg { max-width: 100%; }
+        /* zoomable diagrams fill the preview and the full screen view */
+        #preview .mz-frame, #fsModal .mz-frame { height: 100%; }
+        #preview .mz-scroll, #fsModal .mz-scroll { height: calc(100% - 2rem); max-height: none; }
+        #fsModal .mermaid:not(.mz-zoomed) { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+        #fsModal .mz-buttons { right: 3rem; }
+        #fsModal .mz-zoomed > svg { max-width: none; max-height: none; }
         /* Full-screen modal for rendering the SVG */
         #fsModal .fs-overlay { position: fixed; inset: 0; background: rgba(2,6,23,0.85); display: flex; align-items: center; justify-content: center; z-index: 10000; opacity: 0; transition: opacity .15s ease; }
         #fsModal .fs-overlay.open { opacity: 1; }
@@ -91,6 +97,8 @@
     </div>
 </div>
 
+<link rel="stylesheet" href="/css/mermaid-zoom.css">
+<script src="/js/mermaid-zoom.js"></script>
 <script src="/generated/js/mermaid.min.js"></script>
 <script>
     // mermaid is available as a global from mermaid.min.js
@@ -261,7 +269,7 @@
         const svg = preview.querySelector('svg');
         if (!svg) return alert('No SVG available to download');
         const serializer = new XMLSerializer();
-        const svgStr = serializer.serializeToString(svg);
+        const svgStr = serializer.serializeToString(MermaidZoom.cleanCopy(svg));
         const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -302,12 +310,15 @@
     function openFsModalWithSvg(svg) {
         const { overlay, body } = ensureFsModal();
         body.innerHTML = '';
-        const clone = svg.cloneNode(true);
+        const clone = MermaidZoom.cleanCopy(svg);
         clone.style.maxWidth = '100%';
         clone.style.maxHeight = '100%';
         clone.style.display = 'block';
         clone.style.margin = '0 auto';
-        body.appendChild(clone);
+        const diagram = document.createElement('div');
+        diagram.className = 'mermaid';
+        diagram.appendChild(clone);
+        body.appendChild(diagram);
         overlay.classList.add('open');
     }
 

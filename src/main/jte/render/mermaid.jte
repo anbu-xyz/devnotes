@@ -43,6 +43,8 @@
     <div id="renderError"></div>
 </div>
 
+<link rel="stylesheet" href="/css/mermaid-zoom.css">
+<script src="/js/mermaid-zoom.js"></script>
 <script src="/generated/js/mermaid.min.js"></script>
 <script>
     // mermaid is available as a global from mermaid.min.js
