@@ -28,6 +28,12 @@ public interface ConfigService {
      */
     void reEncryptAndSave();
 
+    /**
+     * Reads the datasource passwords with the current key, switches keys using
+     * {@code activateNewKey}, then writes them back encrypted with the new one.
+     */
+    void changeEncryptionKey(Runnable activateNewKey);
+
     @JsonIgnoreProperties(ignoreUnknown = true)
     record DataSourceConfig(String name, String url, String username, String password) {
     }

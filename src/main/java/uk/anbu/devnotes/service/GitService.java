@@ -116,8 +116,9 @@ public class GitService {
         log.debug("Pushing changes to remote repository");
         PushCommand pushCommand = git.push();
         pushCommand.setTransportConfigCallback(transport -> {
-            SshTransport sshTransport = (SshTransport) transport;
-            sshTransport.setSshSessionFactory(sshSessionFactory);
+            if (transport instanceof SshTransport sshTransport) {
+                sshTransport.setSshSessionFactory(sshSessionFactory);
+            }
         });
         pushCommand.call();
         log.debug("Changes pushed successfully");

@@ -4,7 +4,6 @@ import com.jcraft.jsch.JSch
 import com.jcraft.jsch.KeyPair
 import org.eclipse.jgit.api.Git
 import org.eclipse.jgit.api.errors.TransportException
-import spock.lang.PendingFeature
 import spock.lang.Specification
 import spock.lang.TempDir
 
@@ -109,7 +108,6 @@ class GitServiceSpec extends Specification {
         git.close()
     }
 
-    @PendingFeature(reason = "the push assumes an SSH remote and fails with a ClassCastException otherwise")
     def "pushes to a remote that is not SSH"() {
         given:
         def bare = Git.init().setBare(true).setDirectory(tempDir.resolve("remote.git").toFile()).call()

@@ -63,7 +63,8 @@ public class ConfigServiceImpl implements ConfigService {
                                     e.getValue().username(), password);
                         })
                         .collect(Collectors.toMap(DataSourceConfig::name, v -> v));
-                this.dataSources.putAll(x);
+                // replaced only once every password has been read, so a failure loses nothing
+                this.dataSources = new HashMap<>(x);
             } catch (IOException e) {
                 throw new RuntimeException("Failed to load datasource configurations", e);
             }
@@ -124,10 +125,21 @@ public class ConfigServiceImpl implements ConfigService {
 
     @Override
     public void reEncryptAndSave() {
-        this.dataSources.clear();
         loadDataSourceConfigs();   // decrypts ENC(...) tokens now that key is set
         saveDataSourceConfigs();   // re-writes with all passwords encrypted
         log.info("Datasource passwords re-encrypted and saved to disk");
+    }
+
+    @Override
+    public void changeEncryptionKey(Runnable activateNewKey) {
+        loadDataSourceConfigs();   // must happen while the current key is still active
+        if (dataSources.values().stream().anyMatch(c -> EncryptionService.isEncrypted(c.password()))) {
+            throw new IllegalStateException("Saved passwords are still locked. "
+                    + "Enter your current passphrase at /config/encryption-key first.");
+        }
+        activateNewKey.run();
+        saveDataSourceConfigs();
+        log.info("Datasource passwords encrypted with the new passphrase");
     }
 
     @Override

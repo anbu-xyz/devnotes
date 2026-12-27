@@ -188,13 +188,15 @@ public class EncryptionService {
         return value != null && value.startsWith(ENC_PREFIX) && value.endsWith(ENC_SUFFIX);
     }
 
-    /**
-     * Clears the active encryption key so that {@link #isKeySet()} returns {@code false}.
-     * Called by the controller when a decryption attempt fails (wrong passphrase supplied),
-     * so the activation form is shown again instead of the "key active" state.
-     */
-    public void clearKey() {
-        secretKey = null;
+    /** Runs {@code action}, putting the previously active key (or none) back if it fails. */
+    public void keepingKeyOnFailure(Runnable action) {
+        SecretKey previous = this.secretKey;
+        try {
+            action.run();
+        } catch (RuntimeException e) {
+            this.secretKey = previous;
+            throw e;
+        }
     }
 
     /**

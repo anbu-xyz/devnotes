@@ -46,8 +46,10 @@ public class EncryptionKeyController {
             @RequestParam(required = false) String returnTo) {
         var saltFile = Path.of(configService.getDocsDirectory(), "config", "encryption.salt");
         try {
-            encryptionService.setPassphrase(passphrase, saltFile);
-            configService.reEncryptAndSave();
+            encryptionService.keepingKeyOnFailure(() -> {
+                encryptionService.setPassphrase(passphrase, saltFile);
+                configService.reEncryptAndSave();
+            });
             var redirect = isSafeReturnTo(returnTo) ? returnTo : "/config/encryption-key";
             return ResponseEntity.status(HttpStatus.FOUND)
                 .header(HttpHeaders.LOCATION, redirect)
@@ -55,7 +57,6 @@ public class EncryptionKeyController {
         } catch (IllegalArgumentException e) {
             return renderPage(e.getMessage(), false, returnTo);
         } catch (EncryptionService.DecryptionFailedException e) {
-            encryptionService.clearKey();
             log.warn("Passphrase rejected - could not decrypt existing passwords: {}", e.getMessage());
             return renderPage("The passphrase is incorrect - existing encrypted passwords could not be decrypted. Please try again.", true, returnTo);
         } catch (Exception e) {
@@ -82,15 +83,14 @@ public class EncryptionKeyController {
             @RequestParam(required = false) String returnTo) {
         var saltFile = Path.of(configService.getDocsDirectory(), "config", "encryption.salt");
         try {
-            encryptionService.setPassphrase(passphrase, saltFile);
-            configService.reEncryptAndSave();
+            encryptionService.keepingKeyOnFailure(() -> configService.changeEncryptionKey(
+                    () -> encryptionService.setPassphrase(passphrase, saltFile)));
             return ResponseEntity.status(HttpStatus.FOUND)
                 .header(HttpHeaders.LOCATION, "/config/encryption-key")
                 .build();
         } catch (IllegalArgumentException e) {
             return renderChangePage(e.getMessage(), false, returnTo);
         } catch (EncryptionService.DecryptionFailedException e) {
-            encryptionService.clearKey();
             log.warn("Passphrase change rejected - could not decrypt existing passwords: {}", e.getMessage());
             return renderChangePage("The passphrase is incorrect - existing encrypted passwords could not be decrypted. Please try again.", true, returnTo);
         } catch (Exception e) {
@@ -101,7 +101,9 @@ public class EncryptionKeyController {
 
     /** Accepts only safe same-origin relative paths - prevents open-redirect abuse. */
     private static boolean isSafeReturnTo(String returnTo) {
-        return returnTo != null && returnTo.startsWith("/") && !returnTo.contains("://");
+        // browsers read "//host" and "/\host" as other sites, and drop tabs and newlines first
+        return returnTo != null && returnTo.startsWith("/") && !returnTo.startsWith("//")
+                && !returnTo.contains("://") && returnTo.chars().noneMatch(c -> c == '\\' || c < ' ');
     }
 
     private ResponseEntity<String> renderPage(String errorMessage, boolean decryptionFailed, String returnTo) {

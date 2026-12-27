@@ -5,7 +5,6 @@ import gg.jte.TemplateEngine
 import gg.jte.resolve.DirectoryCodeResolver
 import org.jsoup.Jsoup
 import org.springframework.http.HttpStatus
-import spock.lang.PendingFeature
 import spock.lang.Specification
 import spock.lang.TempDir
 import uk.anbu.devnotes.service.ConfigServiceImpl
@@ -98,7 +97,6 @@ class EncryptionKeyControllerSpec extends Specification {
         Files.readString(passwords()) == saved
     }
 
-    @PendingFeature(reason = "the datasources are cleared before decryption fails")
     def "a wrong passphrase leaves the datasources loaded"() {
         given:
         controller.setEncryptionKey(PASSPHRASE, null)
@@ -111,7 +109,6 @@ class EncryptionKeyControllerSpec extends Specification {
         config.getDataSourceConfig("db") != null
     }
 
-    @PendingFeature(reason = "the old passwords are read from disk with the new key, so the change is refused")
     def "changing the passphrase keeps the passwords readable"() {
         given:
         controller.setEncryptionKey(PASSPHRASE, null)
@@ -123,6 +120,34 @@ class EncryptionKeyControllerSpec extends Specification {
 
         then:
         response.statusCode == HttpStatus.FOUND
+        password() == "s3cret"
+    }
+
+    def "changing is refused until the current passphrase has been entered"() {
+        given:
+        controller.setEncryptionKey(PASSPHRASE, null)
+        def saved = Files.readString(passwords())
+        start()
+
+        when:
+        def response = controller.changeEncryptionKey(OTHER, null)
+
+        then:
+        text(response).contains("Enter your current passphrase")
+        !encryption.keySet
+        Files.readString(passwords()) == saved
+    }
+
+    def "a wrong passphrase does not replace a working key"() {
+        given:
+        controller.setEncryptionKey(PASSPHRASE, null)
+
+        when:
+        controller.setEncryptionKey(OTHER, null)
+        config.saveAndReloadConfig()
+
+        then:
+        encryption.keySet
         password() == "s3cret"
     }
 
@@ -174,12 +199,11 @@ class EncryptionKeyControllerSpec extends Specification {
         controller.setEncryptionKey(PASSPHRASE, "https://evil.example").headers.getFirst("Location") == "/config/encryption-key"
     }
 
-    @PendingFeature(reason = "an address starting with // or /\\ is accepted and leads to another site")
     def "does not redirect to another site: #target"() {
         expect:
         controller.setEncryptionKey(PASSPHRASE, target).headers.getFirst("Location") == "/config/encryption-key"
 
         where:
-        target << ["//evil.example", "/\\evil.example"]
+        target << ["//evil.example", "/\\evil.example", "/\t/evil.example"]
     }
 }
