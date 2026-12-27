@@ -10,9 +10,11 @@ documentation, and other dynamic features.
 
 ## Requirements
 
-* Java 17 or higher
+* Java 21 or higher
 * Maven
 * Git
+* Node.js and npm on `PATH` (the build bundles the front-end libraries)
+* A TLS certificate in `tls/` (see [SSL Certificate config](#ssl-certificate-config))
 
 ## Features
 
@@ -165,6 +167,9 @@ pageTitle
 Another playwright example:
 
 ````
+```groovy-exec
+output: text
+---
 import com.microsoft.playwright.BrowserType
 import com.microsoft.playwright.Playwright
 
@@ -178,6 +183,7 @@ try (Playwright playwright = Playwright.create()) {
     pageTitle = page.title()
 }
 pageTitle
+```
 ````
 
 #### Groovy block configuration
@@ -400,7 +406,7 @@ Mention TCP vs application-level retry behavior.
 |------------------|-----------------|-------------------------------------------------------------------------------|
 | `type`           | `slides`        | **Required.** Activates presentation mode.                                    |
 | `title`          | string          | Page `<title>` tag and browser tab label.                                     |
-| `theme`          | string          | CSS `data-theme` attribute on the deck wrapper (`default`, `dark`, `light`).  |
+| `theme`          | string          | CSS `data-theme` attribute on the deck wrapper (`dark` if omitted, `default`, `light`). |
 | `paginate`       | `true`/`false`  | Show a page-number counter on each slide (default `false`).                   |
 | `headingDivider` | integer or list | Heading level(s) that automatically start a new slide (e.g. `2` or `[2, 3]`). |
 | `background`     | string          | Default background colour or image URL for all slides.                        |
@@ -470,16 +476,16 @@ wiki editor for the file.
 
 | Value                  | Appearance                                                       |
 |------------------------|------------------------------------------------------------------|
-| `default` (or omitted) | Dark background (`#0d1117`), light text - matches the wiki theme |
-| `dark`                 | Same dark palette, explicit                                      |
-| `light`                | White background, dark text                                      |
+| `dark` (or omitted)    | Dark background (`#0d1117`), light text                          |
+| `default`              | White background, dark text                                      |
+| `light`                | Off-white background (`#f9fafb`), dark text                      |
 
 Individual slide backgrounds override the deck default via the per-slide `background` field.
 
 #### Mermaid diagrams in slides
 
 Mermaid diagrams work inside slides using the standard `` ```mermaid `` code fence - the same
-syntax as the normal wiki view. The Mermaid ESM library is loaded from CDN in the slides shell,
+syntax as the normal wiki view. The slides shell loads the Mermaid library bundled with the app (not from a CDN),
 and diagrams are rendered automatically once the slides content is swapped in by HTMX.
 
 ````markdown
@@ -593,7 +599,7 @@ invalidates any cached data-block output that involves a currency-symbol column.
 
 #### Database Connection Details
 
-The datasource details are defined in a yaml file under '/config/datasource.yaml'.
+The datasource details are defined in `config/datasource.yaml` in the docs directory.
 
 ```yaml
 ---
@@ -809,6 +815,7 @@ green for the due-in dimension.
 | `thresholds.due-in.green` | no       | int (days)                                    | Due-in amber/green boundary; default `30`                                                                     |
 | `thresholds.due-in.amber` | no       | int (days)                                    | Due-in red/amber boundary; default `14`                                                                       |
 | `thresholds.due-in.red`   | no       | int (days)                                    | Due-in overdue/red boundary; default `7`                                                                      |
+| `filters.<status>`        | no       | `true` \| `false`                             | `false` hides items with that status (default shown); written by the filter checkboxes                        |
 | `items[].summary`         | **yes**  | string                                        | One-line task description                                                                                     |
 | `items[].created`         | no       | ISO date `yyyy-MM-dd`                         | Date the item was opened; drives the age colour dimension                                                     |
 | `items[].due`             | no       | ISO date `yyyy-MM-dd`                         | Target completion date; drives the due-in colour dimension                                                    |
@@ -817,7 +824,7 @@ green for the due-in dimension.
 
 #### Interactive controls
 
-Each rendered todo block includes three interactive controls that do not require saving the
+Each rendered todo block includes four interactive controls that do not require saving the
 Markdown editor:
 
 **Next-state button (→)** - Every item has a small arrow button on its **left edge**. Clicking it
@@ -830,8 +837,8 @@ and replaces the widget with the freshly re-rendered HTML - no page reload neede
 
 **Filter checkboxes** - Three checkboxes at the top of the widget (`Not started`, `In progress`,
 `Completed`) let you show or hide items by status. Items without an explicit `status` are always
-visible. The filter state resets to all-checked whenever the widget is re-rendered after a
-status advance.
+visible. The filter state is saved in the block's `filters` field (`POST /todo/save-filters`), so it
+survives reloads and re-renders.
 
 **Add button (`+ Add`)** - A `+ Add` button sits at the right end of the filter bar. Clicking it
 opens a dialog where you can fill in:
@@ -1175,8 +1182,8 @@ EUR/USD,1.0850
 JPY/USD,0.006800
 ```
 
-- An optional header row is auto-detected and skipped (detected when the first column contains
-  non-alphabetic characters such as the hyphen in `currency-pair`).
+- An optional header row is skipped: the first row, if its first column is neither a `BASE/QUOTE` pair nor made of
+  letters only (like `currency-pair`, with its hyphen).
 - Blank lines and lines starting with `#` are ignored.
 - Pairs are normalised to upper-case automatically (`gbp/usd` → `GBP/USD`).
 - Any row that fails validation (invalid pair format, unknown ISO 4217 code, non-positive rate)
@@ -1239,11 +1246,13 @@ To build the project, run the following command:
 mvn clean package
 ```
 
-To run the project, run the following command:
+To run the project, run the following command from the project folder, so that the certificate in `tls/` is found:
 
 ```
-java -Ddevnotes.docsDirectory=/path/to/docs -jar target/devnotes-0.0.1-SNAPSHOT.jar prod
+java -Ddevnotes.docsDirectory=/path/to/docs -jar target/devnotes-0.0.14-SNAPSHOT.jar
 ```
+
+Then open `https://localhost:8443`. The app accepts connections from this machine only.
 
 ## Browser tests
 
@@ -1254,8 +1263,8 @@ docs directory. They are not part of `mvn test`. To run them:
 mvn verify -Pe2e "-Djacoco.skip=true"
 ```
 
-Add `-Dplaywright.headed=true` to watch the browser. The first run downloads the Playwright browsers. A screenshot
-and a trace are written to `target/playwright/`.
+The first run downloads the Playwright browsers. Screenshots are written to `target/playwright/` (with a trace) and
+`target/e2e-screenshots/`. For the wiki page test, add `-Dplaywright.headed=true` to watch the browser.
 
 ## Adding todo items
 
@@ -1314,12 +1323,14 @@ The markdown editor uses a self-hosted CodeMirror 6 bundle located at
 sources in `src/main/js/` and is **not** committed to the repository.
 
 **The bundle is built automatically** by `mvn package` (and any phase that includes
-`generate-resources`). The `exec-maven-plugin` runs two steps:
+`generate-resources`). The `exec-maven-plugin` runs three steps:
 
 1. `npm install` - installs packages declared in `src/main/js/package.json` into
    `src/main/js/node_modules/`.
 2. `esbuild` via Node.js - bundles `src/main/js/entry.js` into
    `src/main/resources/static/generated/js/codemirror-bundle.js`.
+3. `node build-vendor.js` - builds the other front-end libraries (such as Mermaid) into
+   `src/main/resources/static/generated/`.
 
 Node.js and npm must be available on `PATH`.
 
