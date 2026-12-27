@@ -119,6 +119,7 @@ src/
 | `devnotes.chromeDriverLocation` | *(empty)* | Path to ChromeDriver for Selenium |
 | `devnotes.sql.maxRows` | `1000` | Global default row limit for data blocks |
 | `server.address` | `127.0.0.1` | Listen address. For access from other devices, set it to `0.0.0.0` and add their IPs to `devnotes.allowedIps` |
+| `devnotes.allowedHosts` | `localhost,127.0.0.1,[::1]` | Host names the app may be reached by; requests from other websites are refused |
 | `server.port` | `8443` | HTTPS port |
 
 Datasource connections are configured in a separate file at

@@ -104,6 +104,26 @@ class BlockEditIT extends Specification {
         Files.readString(DOCS.resolve("data.md")).contains("SELECT 'fixed'")
     }
 
+    def "a page on another origin cannot run a script"() {
+        given: "a page served from a different origin than the one it posts to"
+        page.navigate("http://127.0.0.1:${port}/tools")
+
+        when:
+        def response = page.waitForResponse({ it.url().contains("/groovyToText") }) {
+            page.evaluate("""() => {
+                const form = document.createElement("form");
+                form.method = "post";
+                form.enctype = "text/plain";
+                form.action = "http://localhost:${port}/groovyToText";
+                document.body.appendChild(form);
+                form.submit();
+            }""")
+        }
+
+        then:
+        response.status() == 403
+    }
+
     def "a groovy block shows the saved script when edited again"() {
         given:
         Files.writeString(DOCS.resolve("groovy.md"), "# Groovy\n\n```groovy-exec\nprintln 'one'\n```\n")
