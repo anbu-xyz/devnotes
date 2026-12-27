@@ -992,6 +992,7 @@ function setupBlockEditorDialog() {
         let sourceContent = '';
         let blockId = '';
         let targetBlock = null;
+        let sourceElement = null;
 
         if (isData) {
             const dataBlock = link.closest('.data-block');
@@ -1001,11 +1002,12 @@ function setupBlockEditorDialog() {
             let sib = dataBlock.nextElementSibling;
             while (sib) {
                 const code = sib.querySelector('code.language-hidden-data');
-                if (code) { sourceContent = code.textContent; break; }
+                if (code) { sourceElement = code; sourceContent = code.textContent; break; }
                 sib = sib.nextElementSibling;
             }
             const table = dataBlock.querySelector('table[data-datablock-id]');
-            blockId = table ? table.getAttribute('data-datablock-id') : '';
+            // an error block has no table; the id is on the block itself
+            blockId = (table || dataBlock).getAttribute('data-datablock-id') || '';
             console.log('[Block Editor] Data block - extracted blockId:', blockId);
             dialog.dataset.blockType = 'data';
         } else {
@@ -1016,7 +1018,7 @@ function setupBlockEditorDialog() {
             let sib = groovyBlock.previousElementSibling;
             while (sib) {
                 const code = sib.querySelector('code.language-hidden-groovy-exec');
-                if (code) { sourceContent = code.textContent; break; }
+                if (code) { sourceElement = code; sourceContent = code.textContent; break; }
                 sib = sib.previousElementSibling;
             }
             blockId = groovyBlock.getAttribute('data-groovy-id') || '';
@@ -1026,6 +1028,7 @@ function setupBlockEditorDialog() {
 
         dialog.dataset.blockId = blockId;
         dialog._targetBlock = targetBlock;
+        dialog._sourceElement = sourceElement;
         console.log('[Block Editor] Opening editor for block type:', dialog.dataset.blockType, 'blockId:', blockId);
         clearError();
 
@@ -1100,6 +1103,10 @@ function setupBlockEditorDialog() {
             const newBlock = container.firstElementChild;
             if (newBlock && dialog._targetBlock) {
                 dialog._targetBlock.replaceWith(newBlock);
+            }
+            // the editor and the Source view read the block's text from here
+            if (dialog._sourceElement) {
+                dialog._sourceElement.textContent = newContent.endsWith('\n') ? newContent : newContent + '\n';
             }
             destroyEditor();
             dialog.close();

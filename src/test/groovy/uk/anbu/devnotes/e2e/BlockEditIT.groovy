@@ -1,0 +1,125 @@
+package uk.anbu.devnotes.e2e
+
+import com.microsoft.playwright.Browser
+import com.microsoft.playwright.Page
+import com.microsoft.playwright.Playwright
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.boot.test.web.server.LocalServerPort
+import org.springframework.test.context.DynamicPropertyRegistry
+import org.springframework.test.context.DynamicPropertySource
+import spock.lang.Shared
+import spock.lang.Specification
+import uk.anbu.devnotes.DevnotesApplication
+
+import java.nio.file.Files
+import java.nio.file.Path
+
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat
+
+/** Browser test: edits data and groovy blocks repeatedly without reloading the page. */
+@SpringBootTest(classes = DevnotesApplication,
+        webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = "server.ssl.enabled=false")
+class BlockEditIT extends Specification {
+
+    static final Path DOCS = Files.createTempDirectory("devnotes-e2e-edit")
+
+    @DynamicPropertySource
+    static void docsDirectory(DynamicPropertyRegistry registry) {
+        Files.createDirectories(DOCS.resolve("config"))
+        Files.writeString(DOCS.resolve("config/datasource.yaml"),
+                "db:\n  url: \"jdbc:h2:mem:blockedit\"\n  username: sa\n  password: \"\"\n")
+        registry.add("devnotes.docsDirectory") { DOCS.toString() }
+    }
+
+    @LocalServerPort
+    int port
+
+    @Shared
+    Playwright playwright
+    @Shared
+    Browser browser
+
+    Page page
+
+    def setupSpec() {
+        playwright = Playwright.create()
+        browser = playwright.chromium().launch()
+    }
+
+    def cleanupSpec() {
+        browser?.close()
+        playwright?.close()
+        DOCS.toFile().deleteDir()
+    }
+
+    def setup() {
+        page = browser.newPage(new Browser.NewPageOptions().setBaseURL("http://localhost:${port}"))
+    }
+
+    def cleanup() {
+        page?.close()
+    }
+
+    private String openEditor(String block) {
+        page.locator(".$block-more-btn").click()
+        page.locator(".$block-menu a[data-action=edit]").click()
+        def editor = page.locator("#block-editor-cm-mount .cm-content")
+        editor.waitFor()
+        editor.innerText().trim()
+    }
+
+    private void save(String content) {
+        page.locator("#block-editor-cm-mount .cm-content").click()
+        page.keyboard().press("Control+A")
+        page.keyboard().insertText(content)
+        page.locator("#block-editor-save-btn").click()
+        assertThat(page.locator("#block-editor-dialog")).isHidden()
+    }
+
+    def "a data block with an invalid query can be edited again and fixed"() {
+        given:
+        def valid = "source: db\nquery: SELECT 'first' AS answer, 1 AS id"
+        def invalid = "source: db\nquery: SELEC oops"
+        def fixed = "source: db\nquery: SELECT 'fixed' AS answer, 2 AS id"
+        Files.writeString(DOCS.resolve("data.md"), "# Data\n\n```data\n$valid\n```\n")
+        page.navigate("/markdown?filename=data.md")
+
+        when: "an invalid query is saved"
+        assert openEditor("data-block") == valid
+        save(invalid)
+
+        then:
+        assertThat(page.locator(".data-block-sql-error")).isVisible()
+
+        and: "the editor shows what was just saved, not the original"
+        openEditor("data-block") == invalid
+
+        when:
+        save(fixed)
+
+        then:
+        assertThat(page.locator(".data-block td").first()).hasText("fixed")
+        openEditor("data-block") == fixed
+        Files.readString(DOCS.resolve("data.md")).contains("SELECT 'fixed'")
+    }
+
+    def "a groovy block shows the saved script when edited again"() {
+        given:
+        Files.writeString(DOCS.resolve("groovy.md"), "# Groovy\n\n```groovy-exec\nprintln 'one'\n```\n")
+        page.navigate("/markdown?filename=groovy.md")
+
+        when:
+        assert openEditor("groovy-block") == "println 'one'"
+        save("println 'two'")
+
+        then:
+        openEditor("groovy-block") == "println 'two'"
+
+        when:
+        save("println 'three'")
+
+        then:
+        openEditor("groovy-block") == "println 'three'"
+    }
+}
