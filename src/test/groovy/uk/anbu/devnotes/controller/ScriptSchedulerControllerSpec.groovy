@@ -5,7 +5,6 @@ import gg.jte.TemplateEngine
 import gg.jte.resolve.DirectoryCodeResolver
 import org.jsoup.Jsoup
 import org.springframework.http.HttpStatus
-import spock.lang.PendingFeature
 import spock.lang.Specification
 import spock.lang.TempDir
 import uk.anbu.devnotes.service.ConfigService
@@ -76,7 +75,6 @@ class ScriptSchedulerControllerSpec extends Specification {
         controller.addSchedule("nonsense", "job.groovy").statusCode == HttpStatus.INTERNAL_SERVER_ERROR
     }
 
-    @PendingFeature(reason = "the schedule is saved before the cron expression is validated")
     def "a rejected cron expression is not saved"() {
         when:
         controller.addSchedule("nonsense", "job.groovy")
@@ -96,6 +94,15 @@ class ScriptSchedulerControllerSpec extends Specification {
         response.statusCode == HttpStatus.OK
         service.loadSchedules() == []
         controller.deleteSchedule(id).statusCode == HttpStatus.NOT_FOUND
+    }
+
+    def "a saved entry that could not be scheduled can still be deleted"() {
+        given:
+        service.saveSchedules([new uk.anbu.devnotes.types.ScriptSchedule("bad", "nonsense", "job.groovy")])
+
+        expect:
+        controller.deleteSchedule("bad").statusCode == HttpStatus.OK
+        service.loadSchedules() == []
     }
 
     def "the empty message is shown only without schedules"() {

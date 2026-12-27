@@ -69,9 +69,10 @@ public class ScriptSchedulerController {
             ScriptSchedule schedule = new ScriptSchedule(id, cronExpression, scriptFile);
 
             List<ScriptSchedule> schedules = schedulerService.loadSchedules();
+            // schedule first: an invalid expression throws here and is never saved
+            schedulerService.scheduleJob(schedule);
             schedules.add(schedule);
             schedulerService.saveSchedules(schedules);
-            schedulerService.scheduleJob(schedule);
 
             var model = new HashMap<String, Object>();
             model.put("schedule", schedule);
@@ -92,14 +93,14 @@ public class ScriptSchedulerController {
     public ResponseEntity<String> deleteSchedule(@PathVariable String id) {
         try {
             boolean deleted = schedulerService.deleteJob(id);
-            if (!deleted) {
+            List<ScriptSchedule> schedules = schedulerService.loadSchedules();
+            // a saved entry that could not be scheduled has no job but must still be removable
+            boolean removed = schedules.removeIf(s -> s.id().equals(id));
+            if (!deleted && !removed) {
                 return ResponseEntity.notFound().build();
             }
-            log.info("Deleted script schedule with id {}", id);
-
-            List<ScriptSchedule> schedules = schedulerService.loadSchedules();
-            schedules.removeIf(s -> s.id().equals(id));
             schedulerService.saveSchedules(schedules);
+            log.info("Deleted script schedule with id {}", id);
 
             return ResponseEntity.ok("");
         } catch (Exception e) {

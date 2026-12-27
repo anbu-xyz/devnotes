@@ -1,7 +1,6 @@
 package uk.anbu.devnotes.service
 
 import org.quartz.JobKey
-import spock.lang.PendingFeature
 import spock.lang.Specification
 import spock.lang.TempDir
 import spock.util.concurrent.PollingConditions
@@ -82,7 +81,6 @@ class ScriptSchedulerServiceSpec extends Specification {
         noExceptionThrown()
     }
 
-    @PendingFeature(reason = "an invalid cron expression in cron.yaml makes the constructor throw")
     def "an invalid cron expression in the cron file does not stop the service from starting"() {
         given:
         save("bad", "job.groovy", "nonsense")
@@ -93,6 +91,36 @@ class ScriptSchedulerServiceSpec extends Specification {
 
         then:
         noExceptionThrown()
+    }
+
+    def "one unschedulable entry does not stop the others being scheduled: #cron"() {
+        given:
+        save("bad", "job.groovy", cron)
+        save("good")
+        service.scheduler.shutdown(true)
+
+        when:
+        service = new ScriptSchedulerService(configService)
+
+        then:
+        !scheduled("bad")
+        scheduled("good")
+
+        where:
+        cron << ["nonsense", "0 0 0 1 1 ? 2000"]
+    }
+
+    def "a failed assert is logged when running now"() {
+        given:
+        write("job.groovy", "assert 1 == 2")
+        save("a")
+
+        when:
+        service.executeNow("a")
+
+        then:
+        def name = service.listLogs("job.groovy")[0].fileName()
+        service.readLogContent("job.groovy", name).contains("assert 1 == 2")
     }
 
     def "a scheduled script runs when its trigger fires"() {
@@ -150,7 +178,6 @@ class ScriptSchedulerServiceSpec extends Specification {
         thrown(IllegalArgumentException)
     }
 
-    @PendingFeature(reason = "the new expression is saved and the old job removed before it is validated")
     def "updating with an invalid cron expression keeps the old schedule"() {
         given:
         def original = save("a")

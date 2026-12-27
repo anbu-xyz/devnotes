@@ -4,7 +4,6 @@ import org.quartz.JobDataMap
 import org.quartz.JobDetail
 import org.quartz.JobExecutionContext
 import org.quartz.JobExecutionException
-import spock.lang.PendingFeature
 import spock.lang.Specification
 import spock.lang.TempDir
 
@@ -91,7 +90,6 @@ class GroovyScriptJobSpec extends Specification {
         System.out.is(originalOut)
     }
 
-    @PendingFeature(reason = "the exception skips the log writing, so a failed scheduled run leaves no trace")
     def "a failing script still leaves a log"() {
         given:
         Files.writeString(docs.resolve("job.groovy"), "throw new RuntimeException('boom')")
@@ -104,5 +102,18 @@ class GroovyScriptJobSpec extends Specification {
 
         then:
         logs().size() == 1
+        Files.readString(logs()[0]).contains("boom")
+    }
+
+    def "a failed assert is logged and fails the job"() {
+        given:
+        Files.writeString(docs.resolve("job.groovy"), "assert 1 == 2")
+
+        when:
+        run("job.groovy")
+
+        then:
+        thrown(JobExecutionException)
+        Files.readString(logs()[0]).contains("assert 1 == 2")
     }
 }

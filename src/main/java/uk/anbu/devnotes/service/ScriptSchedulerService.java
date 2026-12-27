@@ -61,12 +61,16 @@ public class ScriptSchedulerService {
 
     private void loadAndScheduleAllJobs() {
         try {
-            List<ScriptSchedule> schedules = loadSchedules();
-            for (ScriptSchedule schedule : schedules) {
-                scheduleJob(schedule);
+            for (ScriptSchedule schedule : loadSchedules()) {
+                try {
+                    scheduleJob(schedule);
+                } catch (SchedulerException | RuntimeException e) {
+                    // one bad entry must not stop the application or the other schedules
+                    log.error("Failed to schedule {} ({})", schedule.scriptFile(), schedule.cronExpression(), e);
+                }
             }
-        } catch (IOException | SchedulerException e) {
-            log.error("Failed to load and schedule jobs", e);
+        } catch (IOException e) {
+            log.error("Failed to load schedules", e);
         }
     }
 
@@ -138,14 +142,23 @@ public class ScriptSchedulerService {
             throws IOException, SchedulerException {
         var schedules = loadSchedules();
         var updated = new ScriptSchedule(id, cronExpression, scriptFile);
-        var replaced = schedules.stream().anyMatch(s -> s.id().equals(id));
-        if (!replaced) {
-            throw new IllegalArgumentException("Schedule not found: " + id);
+        var previous = schedules.stream()
+                .filter(s -> s.id().equals(id))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Schedule not found: " + id));
+
+        // schedule before saving, so a rejected expression changes nothing
+        var wasScheduled = deleteJob(id);
+        try {
+            scheduleJob(updated);
+        } catch (SchedulerException | RuntimeException e) {
+            if (wasScheduled) {
+                scheduleJob(previous);
+            }
+            throw e;
         }
         schedules.replaceAll(s -> s.id().equals(id) ? updated : s);
         saveSchedules(schedules);
-        deleteJob(id);
-        scheduleJob(updated);
         return updated;
     }
 
@@ -195,7 +208,7 @@ public class ScriptSchedulerService {
                     binding.setProperty("out", capturedOut);
                     binding.setProperty("err", capturedErr);
                     new GroovyShell(binding).evaluate(scriptContent);
-                } catch (Exception e) {
+                } catch (Throwable e) {   // includes failed asserts
                     e.printStackTrace(capturedErr);   // capture – don't propagate
                 } finally {
                     System.setOut(originalOut);

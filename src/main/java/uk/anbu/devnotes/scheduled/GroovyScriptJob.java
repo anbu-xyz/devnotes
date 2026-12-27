@@ -55,6 +55,8 @@ public class GroovyScriptJob implements Job {
             var stdoutBuf = new ByteArrayOutputStream();
             var stderrBuf = new ByteArrayOutputStream();
 
+            Throwable failure = null;
+
             synchronized (GroovyScriptJob.class) {
                 PrintStream originalOut = System.out;
                 PrintStream originalErr = System.err;
@@ -68,6 +70,9 @@ public class GroovyScriptJob implements Job {
                         binding.setProperty("err", capturedErr);
                         var shell = new GroovyShell(binding);
                         shell.evaluate(scriptContent);
+                    } catch (Throwable e) {
+                        failure = e;
+                        e.printStackTrace(capturedErr);
                     } finally {
                         System.setOut(originalOut);
                         System.setErr(originalErr);
@@ -76,6 +81,10 @@ public class GroovyScriptJob implements Job {
             }
 
             writeLogFile(logFile, fullPath, timestamp, stdoutBuf, stderrBuf);
+            if (failure != null) {
+                log.error("Script failed: {}. Log written to: {}", fullPath, logFile, failure);
+                throw new JobExecutionException(failure);
+            }
             log.info("Script execution completed: {}. Log written to: {}", fullPath, logFile);
         } catch (JobExecutionException e) {
             throw e;
