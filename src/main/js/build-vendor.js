@@ -96,5 +96,23 @@ withTempFile('_mermaid-entry.mjs', [
     ]);
 });
 
+// ── Excalidraw (React bundle, stylesheet and fonts, all served locally) ────
+console.log('\nexcalidraw');
+bundle([
+    path.join(__dirname, 'excalidraw-entry.js'),
+    '--bundle', '--format=iife', '--minify', '--conditions=production',
+    '--define:process.env.NODE_ENV="production"',
+    '--define:import.meta.env={}',
+    '--loader:.woff2=file', '--loader:.woff=file', '--loader:.ttf=file',
+    '--asset-names=excalidraw-assets/[name]-[hash]',
+    '--log-level=warning',
+    `--outfile=${path.join(staticJs, 'excalidraw.js')}`,
+]);
+fs.cpSync(
+    path.join(nm, '@excalidraw', 'excalidraw', 'dist', 'prod', 'fonts'),
+    path.join(generatedDir, 'excalidraw', 'fonts'),
+    { recursive: true }
+);
+
 console.log('\nVendor bundles built successfully.');
 

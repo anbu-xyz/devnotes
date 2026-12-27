@@ -27,6 +27,7 @@ documentation, and other dynamic features.
 * **Groovy Playground** at `/groovy-playground` - interactive split-pane editor with live execution and render-mode
   selector
 * **Mermaid Playground** at `/mermaid-playground` - interactive split-pane editor with live Mermaid diagram preview
+* **Excalidraw** drawings embedded in pages, with a playground at `/excalidraw-playground`
 * Spaced-repetition flash cards for active recall of notes
 * **Currency-symbol column conversion** in data blocks - columns named `$...`, `£...`, or `€...` automatically convert cell
   values to USD / GBP / EUR using configured exchange rates
@@ -996,6 +997,20 @@ Bob ->> Alice : $warning("warning")
 @enduml
 ```
 ````
+
+### Excalidraw drawings
+
+Draw at `/excalidraw-playground` (also linked from Tools) and save with **Save as...**. Embed a saved drawing by
+naming the file, with a path from the docs folder. The block can also hold the scene JSON itself.
+
+````
+```excalidraw
+diagrams/flow.excalidraw
+```
+````
+
+The page shows the drawing read only, with an **Edit** button. Opening a `.excalidraw` file shows it too.
+Drawings are shown in dark mode unless you choose light mode from the editor's menu.
 
 ### Mermaid support
 

@@ -1,5 +1,6 @@
 package uk.anbu.devnotes.controller;
 
+import uk.anbu.devnotes.markdown.code.ExcalidrawBlockTranslator;
 import uk.anbu.devnotes.util.DocsPaths;
 import gg.jte.TemplateEngine;
 import gg.jte.TemplateOutput;
@@ -262,6 +263,11 @@ public class MarkdownController {
             return ResponseEntity.ok()
                     .contentType(org.springframework.http.MediaType.TEXT_HTML)
                     .body(content.content());
+        } else if ("excalidraw".equals(fileExtension)) {
+            var content = fetchExcalidrawContent(filename, markdownRoot);
+            return ResponseEntity.ok()
+                    .contentType(org.springframework.http.MediaType.TEXT_HTML)
+                    .body(content.content());
         } else if (isMermaid(fileExtension)) {
             var content = fetchMermaidContent(filename, markdownRoot);
             return ResponseEntity.ok()
@@ -342,6 +348,16 @@ public class MarkdownController {
         params.put("sqlContent", fileContent);
         params.put("title", filename);
         templateEngine.render("render/sql.jte", params, output);
+
+        return new ContentWithType(output.toString(), "text/html");
+    }
+
+    private ContentWithType fetchExcalidrawContent(String filename, Path markdownRoot) {
+        TemplateOutput output = new StringOutput();
+        var params = new HashMap<String, Object>();
+        params.put("drawingHtml", new ExcalidrawBlockTranslator(markdownRoot).renderFile(filename));
+        params.put("title", filename);
+        templateEngine.render("render/excalidraw.jte", params, output);
 
         return new ContentWithType(output.toString(), "text/html");
     }

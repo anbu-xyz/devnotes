@@ -167,6 +167,7 @@
             }
         </script>
         <script src="/generated/js/mermaid.min.js"></script>
+        <script src="/js/excalidraw-view.js"></script>
         <script>
             // mermaid is available as a global from mermaid.min.js
 

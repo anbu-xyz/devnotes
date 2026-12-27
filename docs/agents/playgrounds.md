@@ -59,3 +59,17 @@ triggers an immediate run without waiting for the debounce.
 | `test/.../GroovyPlaygroundControllerSpec.groovy` | 11 Spock specs: default content, autosave, save-as, path-traversal rejection, execute for all render modes, error embedding, template error |
 
 ---
+
+## Excalidraw Playground (`ExcalidrawPlaygroundController`)
+
+The Excalidraw editor, autosaved to `<docsDirectory>/config/excalidraw/last-edited.excalidraw`.
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/excalidraw-playground` (`?file=`) | Opens the named drawing, or the autosaved one |
+| POST | `/excalidraw-playground/autosave` (text/plain) | Saves the draft |
+| POST | `/excalidraw-playground/save` (text/plain, `?savePath=`) | Saves a `.excalidraw` file inside the docs folder |
+
+Pages embed a drawing with an `excalidraw` code block holding either a file path (from the docs
+folder) or the scene JSON. `ExcalidrawBlockTranslator` renders the block,
+`static/js/excalidraw-view.js` draws it, and the bundle is loaded only when a page has a drawing.

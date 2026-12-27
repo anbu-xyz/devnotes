@@ -3,6 +3,7 @@ package uk.anbu.devnotes.markdown.code;
 import lombok.Builder;
 import lombok.extern.slf4j.Slf4j;
 import org.commonmark.node.FencedCodeBlock;
+import org.commonmark.node.HtmlBlock;
 import org.commonmark.node.Image;
 import org.commonmark.node.Node;
 import org.commonmark.node.Text;
@@ -15,6 +16,7 @@ import uk.anbu.devnotes.markdown.code.datablock.ParameterRegistry;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.util.*;
 
 import static uk.anbu.devnotes.util.FileBasedCache.generateCacheFileName;
@@ -70,6 +72,8 @@ public class CodeBlockTransformer {
             renderParameterBlock(codeBlock);
         } else if (codeType.matches("^mermaid$")) {
             renderMermaidBlock(codeBlock);
+        } else if ("excalidraw".equals(codeType)) {
+            renderExcalidrawBlock(codeBlock);
         } else if (codeType.matches("^plantuml\\(([^)]*)\\)$") || codeType.matches("^plantuml$")) {
             renderPlantUmlResult(codeBlock);
         } else if (codeType.equals("database-metadata")) {
@@ -81,6 +85,14 @@ public class CodeBlockTransformer {
         } else {
             log.debug("unhandled code type: {}, delegating to default handler", codeType);
         }
+    }
+
+    private void renderExcalidrawBlock(FencedCodeBlock codeBlock) {
+        var node = new HtmlBlock();
+        node.setLiteral(new ExcalidrawBlockTranslator(Path.of(configService.getDocsDirectory()))
+                .render(codeBlock.getLiteral()));
+        codeBlock.insertBefore(node);
+        codeBlock.setInfo("hidden-excalidraw");
     }
 
     private void renderMermaidBlock(FencedCodeBlock codeBlock) {

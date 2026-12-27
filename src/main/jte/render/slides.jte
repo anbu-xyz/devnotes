@@ -35,6 +35,7 @@
         <div hidden id="dl-current-directory-name">${directoryName}</div>
         <script src="/generated/js/prism-bundle.js"></script>
         <script src="/generated/js/mermaid.min.js"></script>
+        <script src="/js/excalidraw-view.js"></script>
         <script>
             // mermaid is available as a global from mermaid.min.js
             mermaid.initialize({ startOnLoad: false, theme: 'dark' });
