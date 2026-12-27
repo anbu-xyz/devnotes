@@ -143,6 +143,80 @@ html, body.slides-page {
     color: #6b7280;
 }
 
+/* ── Section kicker label ──────────────────────────────────────────────────── */
+/* Small, muted section/part label repeated at the top of every slide in a
+   section - keeps orientation for the audience without competing visually
+   with the slide's actual content/heading. */
+.slide-kicker {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    opacity: 0.55;
+    margin: 0 0 1.25rem;
+}
+
+/* ── Two-column slide layout ───────────────────────────────────────────────── */
+/* Simple side-by-side layout for a slide (e.g. diagram on one side, a short
+   takeaway statement on the other). Wrap the two blocks of markdown in
+   `<div class="slide-columns"><div class="slide-col">...</div><div class="slide-col">...</div></div>`
+   - remember to leave a blank line after every opening tag and before every
+   closing tag so the nested Markdown (mermaid fences, paragraphs, etc.) is
+   still parsed normally. */
+.slide-columns {
+    display: flex;
+    gap: 2.5rem;
+    align-items: center;
+    width: 100%;
+}
+
+.slide-col {
+    flex: 1;
+    min-width: 0;
+}
+
+.slide-col-text {
+    display: flex;
+    align-items: center;
+    font-size: 1.2rem;
+    line-height: 1.5;
+}
+
+/* ── Question / Answer labels ──────────────────────────────────────────────── */
+/* Used via <span class="qa-label qa-question">Question</span> / qa-answer
+   inline in slide markdown to make the Q/A prompts stand out from the rest
+   of the slide's body text. */
+.qa-label {
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    padding: 0.1rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.85em;
+}
+
+.qa-question {
+    color: #58a6ff;
+    background: rgba(88, 166, 255, 0.12);
+}
+
+.qa-answer {
+    color: #3fb950;
+    background: rgba(63, 185, 80, 0.12);
+}
+
+.slide-deck[data-theme="default"] .qa-question,
+.slide-deck[data-theme="light"] .qa-question {
+    color: #0969da;
+    background: rgba(9, 105, 218, 0.10);
+}
+
+.slide-deck[data-theme="default"] .qa-answer,
+.slide-deck[data-theme="light"] .qa-answer {
+    color: #1a7f37;
+    background: rgba(26, 127, 55, 0.10);
+}
+
 /* ── Mermaid diagrams inside slides ────────────────────────────────────────── */
 
 .slide .mermaid {
