@@ -7,7 +7,7 @@ markdown files as a web application and extends standard markdown with executabl
 (Groovy, data blocks, PlantUML, Mermaid), Git integration, a Pomodoro timer, and a
 spaced-repetition flash-card system.
 
-- **Language / Runtime:** Java 21, Spring Boot 3.x
+- **Language / Runtime:** Java 21, Spring Boot 4.x
 - **Build tool:** Maven (`mvn`)
 - **Test framework:** Spock (Groovy 5) + JUnit 5
 - **Templating:** jte (Java Template Engine)

@@ -1,7 +1,7 @@
 package uk.anbu.devnotes.filter
 
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.autoconfigure.web.ServerProperties
+import org.springframework.boot.web.server.autoconfigure.ServerProperties
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.mock.web.MockFilterChain
 import org.springframework.mock.web.MockHttpServletRequest

@@ -5,7 +5,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.5.9</version>
+        <version>4.2.1</version>
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
     <groupId>uk.anbu</groupId>
@@ -15,12 +15,12 @@
     <description>Personal notes taking tool for developer in a typical corporate environment</description>
     <properties>
         <java.version>21</java.version>
-        <jte.version>3.2.1</jte.version>
+        <jte.version>3.2.5</jte.version>
         <jgit.version>7.3.0.202506031305-r</jgit.version>
         <comonmark.version>0.27.0</comonmark.version>
         <plantuml.version>1.2025.2</plantuml.version>
         <spock.version>2.4-groovy-5.0</spock.version>
-        <groovy.version>5.0.3</groovy.version>
+        <groovy.version>5.1.4</groovy.version>
         <apachepoi.version>5.5.1</apachepoi.version>
         <commons-io.version>2.21.0</commons-io.version>
         <jsch.version>0.2.19</jsch.version>
@@ -36,7 +36,7 @@
     <dependencies>
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-web</artifactId>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
         </dependency>
 
         <dependency>
@@ -46,7 +46,7 @@
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-test</artifactId>
+            <artifactId>spring-boot-starter-webmvc-test</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>
@@ -209,7 +209,7 @@
         <!-- jte dependencies -->
         <dependency>
             <groupId>gg.jte</groupId>
-            <artifactId>jte-spring-boot-starter-3</artifactId>
+            <artifactId>jte-spring-boot-starter-4</artifactId>
             <version>${jte.version}</version>
         </dependency>
         <dependency>
