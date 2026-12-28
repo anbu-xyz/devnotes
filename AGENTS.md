@@ -3,7 +3,9 @@
 ## Using the running app
 
 To find, read, create or change data pages through the API, follow
-`.agents/skills/data-pages/SKILL.md`. It covers finding the app's port and verifying the result.
+`.agents/skills/data-pages/SKILL.md`. It covers finding the app's port and verifying the result. The build puts that file in the jar, served
+at `GET /api/v1/skill`, so keep it free of anything true only inside this repository.
+`docs/skills/devnotes/SKILL.md` is the home-folder skill that fetches it.
 
 ## Project Overview
 

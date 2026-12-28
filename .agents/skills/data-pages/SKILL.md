@@ -7,7 +7,7 @@ description: Find, read, run, create and change SQL data pages in a running devn
 
 A data page is a markdown page with `data` blocks: named SQL queries with their results. Only pages
 with `agent: true` in the front matter are visible to you. Work through the API only; do not edit page
-files, even if you can reach them.
+files, even if you can reach them. The running app serves this guide at `GET /api/v1/skill`.
 
 ## 1. Find the app
 

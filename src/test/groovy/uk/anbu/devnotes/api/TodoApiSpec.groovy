@@ -82,6 +82,16 @@ class TodoApiSpec extends Specification {
         server.docsDirectory == DOCS.toString()
     }
 
+    def "the guide for agents is served as written in the repository"() {
+        when:
+        def response = call("GET", "/api/v1/skill")
+
+        then:
+        response.statusCode() == 200
+        response.headers().firstValue("Content-Type").get().startsWith("text/markdown")
+        response.body() == Files.readString(Path.of(".agents/skills/data-pages/SKILL.md"))
+    }
+
     def "errors say what was wrong"() {
         when:
         def missing = call("GET", "/api/v1/todos/nope")
@@ -107,7 +117,7 @@ class TodoApiSpec extends Specification {
         then:
         document.info.title == "devnotes"
         document.paths.keySet().findAll { !it.startsWith("/api/v1/database/") } == ["/api/v1/todos", "/api/v1/todos/{id}", "/api/v1/data-pages",
-                                    "/api/v1/data-pages/page", "/api/v1/data-pages/results", "/api/v1/data-pages/markdown", "/api/v1/data-pages/blocks"] as Set
+                                    "/api/v1/data-pages/page", "/api/v1/data-pages/results", "/api/v1/data-pages/markdown", "/api/v1/skill", "/api/v1/data-pages/blocks"] as Set
         document.paths.keySet().findAll { it.startsWith("/api/v1/database/") } ==
                 ["datasources", "datasources/{datasource}/schemas", "schema-pages", "schema-pages/{name}",
                  "schema-pages/{name}/sources", "schema-pages/{name}/diff", "schema-pages/{name}/sync",

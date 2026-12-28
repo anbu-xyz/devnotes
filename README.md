@@ -615,6 +615,17 @@ the page: a select can still call database functions that change things.
 - Use a read-only database user. Agent queries are rolled back, but that is not a guarantee.
 - Rows an agent reads are sent to its model provider.
 
+#### A skill for agents in other folders
+
+The app serves its guide for agents at `/api/v1/skill`. To let an agent working anywhere find the app
+and read it, copy [`docs/skills/devnotes`](docs/skills/devnotes/SKILL.md) into the agent's home skills folder:
+
+```bash
+mkdir -p ~/.claude/skills ~/.agents/skills
+cp -r docs/skills/devnotes ~/.claude/skills/    # Claude Code
+cp -r docs/skills/devnotes ~/.agents/skills/    # Codex and others that read .agents
+```
+
 #### Column formatting
 
 Use `column-formats` to control how individual columns are displayed. Each entry maps a column name
