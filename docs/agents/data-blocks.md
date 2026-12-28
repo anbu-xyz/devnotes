@@ -11,17 +11,12 @@ parameters:
     type: integer
 options:
   columns: [id, name, email]
-  rowLimit: 50
+  row-limit: 50
 column-formats:               # optional per-column display formats
   amount:
     number-format: "#,##0.00"   # java.text.DecimalFormat pattern
   rate:
     number-format: "0.00000"
-output:
-  templateType: jte
-  template: |
-    @param List<Map<String, Object>> rows
-    ...
 ```
 
 Results are cached to `<filename>.<checksum>.output` files alongside the markdown source.
@@ -98,4 +93,10 @@ plain `toString()` for integers). The design is intentionally open for future fo
 `ParameterBlockTranslator` processes `` ```parameter `` blocks first and stores named values in a
 request-scoped `ParameterRegistry`. These shared parameters are automatically merged into every
 subsequent `DataBlockTranslator` execution on the same page (shared params **override** YAML-local
-params).
+params). The registry is seeded with the page's URL parameters (all but `filename` and `edit`), which
+therefore win over `parameter` blocks; between blocks the first value of a name wins, and a name with
+no value is not stored. A YAML-local `type` still applies to an overriding value.
+
+The rendered table carries the shared params in `data-datablock-params` (combined single-column
+results too), because Refresh and Export hash them to find the block. Edit sends the URL parameters
+as `urlParams` and replays the `parameter` blocks. User-facing description: README, "Query parameters".

@@ -104,6 +104,30 @@ class BlockEditIT extends Specification {
         Files.readString(DOCS.resolve("data.md")).contains("SELECT 'fixed'")
     }
 
+    def "a data block on a page opened with URL parameters can be refreshed and edited"() {
+        given:
+        def query = "source: db\nquery: SELECT CAST(:word AS VARCHAR) AS answer"
+        Files.writeString(DOCS.resolve("params.md"), "# Params\n\n```data\n$query\n```\n")
+        page.navigate("/markdown?filename=params.md&word=hello")
+
+        when:
+        page.locator(".data-block-more-btn").click()
+        def refreshed = page.waitForResponse({ it.url().contains("/datablock/fragment") }) {
+            page.locator(".data-block-menu a[data-action=refresh]").click()
+        }
+
+        then:
+        refreshed.status() == 200
+
+        when:
+        openEditor("data-block")
+        save(query + " -- edited")
+
+        then:
+        assertThat(page.locator(".data-block td").first()).hasText("hello")
+        Files.readString(DOCS.resolve("params.md")).contains("-- edited")
+    }
+
     def "a page on another origin cannot run a script"() {
         given: "a page served from a different origin than the one it posts to"
         page.navigate("http://127.0.0.1:${port}/tools")

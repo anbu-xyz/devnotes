@@ -37,7 +37,8 @@ public class ParameterBlockTranslator {
             for (Map.Entry<String, Object> e : params.entrySet()) {
                 String key = e.getKey();
                 Object value = e.getValue();
-                if (parameterRegistry.get(key) == null) {
+                // a name with no value is left unset, so a data block's own default applies
+                if (value != null && parameterRegistry.get(key) == null) {
                     parameterRegistry.put(key, value);
                 }
             }

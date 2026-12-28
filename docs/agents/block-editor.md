@@ -27,7 +27,7 @@ An **Edit** option in the **⋮** context menus of `data` and `groovy-exec` rend
 2. The dialog's `data-block-type` and `data-block-id` attributes are set; `dialog._targetBlock` holds a reference to the originating block element.
 3. `window.initBlockEditorCM(mountEl, sourceContent, lang)` is called and the dialog is opened with `showModal()`.
 4. **Cancel** closes the dialog and destroys the CM6 instance.
-5. **Save** POSTs `{markdownFile, blockId, newContent, fileLastModified}` (where `fileLastModified` comes from `#md-last-modified-time-viewer`) to `/datablock/edit` or `/groovy/edit`.
+5. **Save** POSTs `{markdownFile, blockId, newContent, fileLastModified, urlParams}` (where `fileLastModified` comes from `#md-last-modified-time-viewer`) to `/datablock/edit` or `/groovy/edit`.
    - **409 Conflict** → show inline error *"File was modified externally since this page loaded. Reload the page and try again."* without closing.
    - **2xx success** → read `X-File-Last-Modified` response header; update `#md-last-modified-time-viewer`; destroy CM6; close dialog; replace `dialog._targetBlock` in the DOM with the returned HTML; re-call `setupDataBlockControls()` / `setupGroovyBlockControls()`.
    - **Other failure** → show error message inside dialog without closing.
@@ -39,12 +39,13 @@ An **Edit** option in the **⋮** context menus of `data` and `groovy-exec` rend
 | `markdownFile` | yes | Relative path of the markdown file |
 | `blockId` | yes | `checksum(sharedParams)` of the target data block |
 | `newContent` | yes | Replacement YAML content for the fence body |
+| `urlParams` | no | The page's URL query parameters; `filename` and `edit` are ignored. Needed to recompute `blockId` |
 | `fileLastModified` | no | `"yyyy-MM-dd HH:mm:ss"` timestamp from the client; triggers 409 if stale |
 
 Server logic:
 1. Validate inputs; resolve path; `400` if absent.
 2. **Conflict check** – compare `fileLastModified` (parsed as `LocalDateTime`) against `Files.getLastModifiedTime`; return `409` if the on-disk time is newer.
-3. Parse the markdown; walk `FencedCodeBlock` nodes; **re-derive shared params** by replaying all `parameter` blocks that appear before the target `data` block in document order (same registry walk as the normal page render), then augment with `__exchangeRatesVersion`.
+3. Parse the markdown; walk `FencedCodeBlock` nodes; **re-derive shared params** by seeding the registry with `urlParams`, then replaying all `parameter` blocks that appear before the target `data` block in document order (same registry walk as the normal page render), then augment with `__exchangeRatesVersion`.
 4. Match the target `data` block by `checksum(sharedParams)` == `blockId`.
 5. Delete the old cache file via `DataBlockTranslator.deleteCache(mdFile, blockId)`.
 6. Reconstruct the old fence text; replace with a new fence using the same delimiters and `newContent`; write back to disk.

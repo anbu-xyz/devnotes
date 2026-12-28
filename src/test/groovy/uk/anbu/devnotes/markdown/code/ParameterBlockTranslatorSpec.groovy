@@ -54,6 +54,18 @@ active: true
         (activeParam instanceof Boolean) && ((Boolean) activeParam)
     }
 
+    def "a name with no value is shown but left unset"() {
+        given:
+        def freshRegistry = new ParameterRegistry()
+
+        when:
+        def result = new ParameterBlockTranslator(freshRegistry).renderParameterBlock('status:\nid: 2\n')
+
+        then:
+        result.literal.contains('<td>status</td><td>(null)</td>')
+        freshRegistry.getAll() == [id: 2]
+    }
+
     def "multiple parameter blocks append and override existing parameters"() {
         given:
         String yaml1 = '''

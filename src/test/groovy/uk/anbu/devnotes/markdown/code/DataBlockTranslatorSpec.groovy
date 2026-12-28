@@ -538,6 +538,30 @@ query: SELECT name FROM users ORDER BY id
         literal.contains("Charlie")
     }
 
+    def "a combined single-column result keeps the shared parameters, also when cached without them"() {
+        given:
+        def params = new ParameterRegistry()
+        params.put("id", 2)
+        def paramTranslator = new DataBlockTranslator(resolver, configService, params, null)
+        def mdFile = new MarkdownFile(tempDir, "combined.md")
+        def yaml = "source: datasource1\nquery: SELECT name FROM users WHERE id = :id\n"
+
+        when:
+        def first = Jsoup.parse(paramTranslator.renderDataBlock(yaml, mdFile).get().literal)
+
+        then:
+        first.select("table.data-block-combined").attr("data-datablock-params") == '{"id":2}'
+
+        when: "the cached file is one written before the parameters were kept"
+        def cacheFile = tempDir.toFile().listFiles().find { it.name.endsWith(".output") }
+        cacheFile.text = cacheFile.text.replaceAll(' data-datablock-params="[^"]*"', '').replace('Bob', 'Cached')
+        def second = Jsoup.parse(paramTranslator.renderDataBlock(yaml, mdFile).get().literal)
+
+        then: "they are added and the cached result is kept"
+        second.select("table.data-block-combined").attr("data-datablock-params") == '{"id":2}'
+        second.select("table.data-block-combined tbody td").text() == "Cached"
+    }
+
     def "combine-single-column false renders a normal table for a single column"() {
         given:
         String yaml = '''

@@ -1060,6 +1060,11 @@ function setupBlockEditorDialog() {
         const fileLastModified = (document.getElementById('md-last-modified-time-viewer') || {}).textContent?.trim() || '';
 
         const endpoint = blockType === 'groovy' ? '/groovy/edit' : '/datablock/edit';
+        // data blocks are identified by their parameters too; the first of a repeated name wins, as on the server
+        const urlParams = {};
+        new URLSearchParams(window.location.search).forEach((value, key) => {
+            if (!(key in urlParams)) urlParams[key] = value;
+        });
         clearError();
         saveBtn.disabled = true;
         saveBtn.textContent = 'Saving…';
@@ -1078,7 +1083,7 @@ function setupBlockEditorDialog() {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 credentials: 'same-origin',
-                body: JSON.stringify({ markdownFile, blockId, newContent, fileLastModified })
+                body: JSON.stringify({ markdownFile, blockId, newContent, fileLastModified, urlParams })
             });
 
             if (resp.status === 409) {

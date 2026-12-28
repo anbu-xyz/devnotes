@@ -216,8 +216,10 @@ public class DataBlockRefreshController {
 
             var mdFile = new MarkdownFile(Path.of(configService.getDocsDirectory()), markdownFileStr.get());
 
-            // Walk fence blocks in order, accumulating parameter blocks before the target data block
+            // Walk fence blocks in order, accumulating parameter blocks before the target data block.
+            // As when the page is rendered, the page's URL parameters go in first, so they take precedence.
             var registry = new ParameterRegistry();
+            seedUrlParams(registry, body.get("urlParams"));
             FencedCodeBlock matchedFcb = null;
             Map<String, Object> sharedParams = null;
 
@@ -291,6 +293,17 @@ public class DataBlockRefreshController {
         } catch (Exception e) {
             log.error("Error editing data block", e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("error: " + e.getMessage());
+        }
+    }
+
+    private static void seedUrlParams(ParameterRegistry registry, Object urlParams) {
+        if (urlParams instanceof Map<?, ?> map) {
+            map.forEach((key, value) -> {
+                // these two address the page itself and are not query parameters
+                if (value != null && !"filename".equals(key) && !"edit".equals(key)) {
+                    registry.put(key.toString(), value.toString());
+                }
+            });
         }
     }
 

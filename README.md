@@ -523,6 +523,47 @@ options:
 ```
 ````
 
+#### Query parameters
+
+Write `:name` in a query. The value is passed to the database as a bound parameter, not pasted into
+the SQL text, so don't put quotes around it. It can stand for a value, but not for a table or column
+name.
+
+A value can come from three places. If a name is set in more than one, the first in this list wins:
+
+1. **The page URL:** `/markdown?filename=trades.md&status=OPEN`
+2. **A `parameter` block** above the data block, shared by every data block below it. If two set the
+   same name, the first wins.
+3. **`parameters` inside the data block**, used as the default for that block.
+
+````
+```parameter
+status: OPEN
+ids: [1, 2, 3]
+```
+
+```data
+source: datasource1
+query: SELECT * FROM trades WHERE status = :status AND id IN (:ids) AND trade_date >= :from
+parameters:
+  from:
+    value: "2026-01-01"
+    type: date
+```
+````
+
+`parameters` accepts `name: value` or `name: {value: ..., type: ...}`. The types are `integer`,
+`long`, `double`, `decimal`, `boolean`, `string`, `date` and `timestamp`. URL values arrive as
+text; a `type` declared in the data block still applies to them, although how text is converted
+depends on the database.
+
+A `parameter` block shows on the page as a table of names and values, noting any that were
+overridden. A name with no value in a `parameter` block is ignored. A query that uses a name with no
+value anywhere shows an error.
+
+In a slide deck each slide is rendered on its own, so a `parameter` block only affects the data
+blocks on the same slide.
+
 #### Column formatting
 
 Use `column-formats` to control how individual columns are displayed. Each entry maps a column name

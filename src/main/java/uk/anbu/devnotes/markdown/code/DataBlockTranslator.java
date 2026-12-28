@@ -179,7 +179,8 @@ public class DataBlockTranslator {
         var columns = readColumnsData(config, rows);
 
         if (columns.size() == 1 && config.isCombineSingleColumn()) {
-            return Rendered.result(combineIfSingleColumn(rows, maxRowsReached, config.checksum(sharedParams)));
+            return Rendered.result(combineIfSingleColumn(rows, maxRowsReached, config.checksum(sharedParams),
+                    sharedParams));
         }
 
 
@@ -222,7 +223,7 @@ public class DataBlockTranslator {
                     // an unreadable file throws, and the query is run again
                     String cached = Files.readString(outputFile);
                     var html = new HtmlBlock();
-                    html.setLiteral(cached);
+                    html.setLiteral(addMissingParams(cached, sharedParams));
                     return Optional.of(html);
                 }
             }
@@ -230,6 +231,20 @@ public class DataBlockTranslator {
             log.error("Error checking data block cache", e);
         }
         return Optional.empty();
+    }
+
+    /**
+     * Combined single-column results used to be cached without their shared parameters, which broke
+     * Refresh. Adds them to such a file's content, keeping the cached result.
+     */
+    private static String addMissingParams(String cached, Map<String, Object> sharedParams) {
+        String combinedTable = "<table class=\"data-block-combined\"";
+        if (cached.contains("data-datablock-params") || !cached.contains(combinedTable)) {
+            return cached;
+        }
+        String attribute = " data-datablock-params=\""
+                + jsonStringify(sharedParams).replace("&", "&amp;").replace("\"", "&quot;") + "\"";
+        return cached.replace(combinedTable, combinedTable + attribute);
     }
 
     private void saveNodeToCache(Node node, MarkdownFile markdownFile, YamlCodeblockConfig config,
@@ -254,7 +269,8 @@ public class DataBlockTranslator {
 
 
     private static HtmlBlock combineIfSingleColumn(List<LinkedHashMap<String, Object>> rows,
-                                                   boolean maxRowsReached, String checksum) {
+                                                   boolean maxRowsReached, String checksum,
+                                                   Map<String, Object> sharedParams) {
         List<String> values = new ArrayList<>();
         String firstColumnName = rows.isEmpty() ? "" : rows.getFirst().keySet().iterator().next();
         for (Map<String, Object> row : rows) {
@@ -263,6 +279,7 @@ public class DataBlockTranslator {
 
         ContainerTag<?> tbl = table().withClass("data-block-combined")
                 .attr("data-datablock-id", checksum)
+                .attr("data-datablock-params", jsonStringify(sharedParams))
                 .with(
                         tbody().with(
                                 tr().with(
