@@ -19,6 +19,7 @@
    - `[groovy]expression[/groovy]` → `GroovyInlineTransformer` → `GroovyInlineNode` → `GroovyInlineNodeRenderer`
    - `[red]text[/red]` → `RedTextTransformer` → `RedTextNode` → `RedTextNodeRenderer`
    - `[-v-]` / `[-x-]` / `[-w-]` / `[-s-]` / `[-a-]` → `SymbolTransformer` → plain `Text` replacement
+   - `[[page]]` → `WikiLinkTransformer` → commonmark `Link` (runs after the other inline transformers)
 4. The modified AST is rendered back to HTML and injected into the jte page template.
 
 ## Inline Groovy Expressions (`GroovyInlineTransformer`)
@@ -66,6 +67,32 @@ appear inside any `Text` node and follows the same pattern as `GroovyInlineTrans
 | `markdown/red/RedTextTransformer.java` | Walks `Text` nodes; splits on `[red]` / `[/red]`; inserts `RedTextNode` siblings |
 | `markdown/red/RedTextNode.java` | `CustomNode` subclass holding the literal string |
 | `markdown/red/RedTextNodeRenderer.java` | `NodeRenderer` that emits `<span class="color-red">` |
+
+## Internal Links (`WikiLinkTransformer`)
+
+`[[Page]]` links to another page in the docs folder; `.md` is optional and names are matched ignoring
+case. `[[Page|shown text]]` sets the link text (write `\|` inside a table).
+
+**Lookup order** (`WikiPageIndex`):
+
+1. A bare name: the folder of the current page.
+2. An exact path from the docs root (the only rule for a name containing `/`, besides step 4).
+3. A bare name: that file name in any folder. The shortest path wins and the link's tooltip lists the others.
+4. No match: a link with class `missing-page`, leading to the "create this file?" screen. A bare name
+   would be created in the current page's folder.
+
+- Left as literal text: code spans and blocks, names containing `..` or `:`, and anything inside `[red]...[/red]`.
+- No second link is made inside an ordinary link or an image.
+- Not supported: `#heading` anchors, `![[embeds]]`, todo-block descriptions and flash cards.
+- Hidden folders and `node_modules` are not searched. The folder is read only when a page has a link.
+- `TodoModifier` undoes the Markdown renderer's escaping of `[[...]]` when it rewrites the todo file.
+
+**Key files:**
+
+| File | Role |
+|---|---|
+| `markdown/link/WikiLinkTransformer.java` | Splits `Text` nodes on `[[...]]` and inserts `Link` nodes |
+| `markdown/link/WikiPageIndex.java` | Finds the page a name refers to |
 
 ## Symbol Shortcuts (`SymbolTransformer`)
 

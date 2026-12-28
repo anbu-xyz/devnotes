@@ -14,8 +14,11 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.util.regex.Pattern;
 
 public class TodoModifier {
+
+    private static final Pattern ESCAPED_WIKI_LINK = Pattern.compile("\\\\\\[\\\\\\[(.+?)\\\\]\\\\]");
 
     public static void addFleetingItem(Path todoFile, String contentToAdd) {
         try {
@@ -102,7 +105,8 @@ public class TodoModifier {
 
     private static String nodeToMarkdownText(Node node) {
         MarkdownRenderer textRenderer = MarkdownRenderer.builder().build();
-        return textRenderer.render(node);
+        // the renderer escapes every bracket, which would rewrite [[page links]] throughout the file
+        return ESCAPED_WIKI_LINK.matcher(textRenderer.render(node)).replaceAll("[[$1]]");
     }
 
     private static String getSimpleText(Node node) {

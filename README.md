@@ -19,6 +19,8 @@ documentation, and other dynamic features.
 ## Features
 
 * Store documents as Markdown files
+* **Internal links** - `[[Page]]` or `[[Page|shown text]]` links to a page by name, looking in the current folder first;
+  a link to a page that does not exist yet is shown in red and offers to create it
 * Save documents into a Git repository
 * Execute Groovy scripts and render results in multiple formats:
     - CSV tables

@@ -50,6 +50,12 @@ a:hover {
     text-decoration: underline;
 }
 
+/* [[link]] to a page that has not been written yet */
+a.missing-page {
+    color: #ff6b6b;
+    border-bottom: 1px dashed currentColor;
+}
+
 /* Code blocks */
 pre, code {
     background-color: #1e1e1e;

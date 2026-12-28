@@ -31,6 +31,7 @@ import uk.anbu.devnotes.types.MarkdownFile;
 import uk.anbu.devnotes.util.FileUtil;
 
 import java.io.IOException;
+import java.net.URLEncoder;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -416,7 +417,7 @@ public class MarkdownController {
                 Files.createFile(filePath);
             }
             return ResponseEntity.status(HttpStatus.FOUND)
-                    .header(HttpHeaders.LOCATION, "/markdown?filename=" + filename)
+                    .header(HttpHeaders.LOCATION, "/markdown?filename=" + URLEncoder.encode(filename, StandardCharsets.UTF_8))
                     .build();
         } catch (Exception e) {
             log.error("Error creating markdown file", e);

@@ -24,6 +24,8 @@ import uk.anbu.devnotes.markdown.groovy.GroovyInlineNodeRenderer;
 import uk.anbu.devnotes.markdown.groovy.GroovyInlineTransformer;
 import uk.anbu.devnotes.markdown.image.LocalImageTransformer;
 import uk.anbu.devnotes.markdown.link.LocalLinkTransformer;
+import uk.anbu.devnotes.markdown.link.WikiLinkTransformer;
+import uk.anbu.devnotes.markdown.link.WikiPageIndex;
 import uk.anbu.devnotes.markdown.red.RedTextNodeRenderer;
 import uk.anbu.devnotes.markdown.red.RedTextTransformer;
 import uk.anbu.devnotes.service.ConfigService;
@@ -78,6 +80,9 @@ public class MarkdownRenderer {
         RedTextTransformer.transform(document);
         GroovyInlineTransformer.transform(document);
         SymbolTransformer.transform(document);
+        // after the other text transformers, so that they see each run of text whole
+        WikiLinkTransformer.transform(document,
+                new WikiPageIndex(markdownFile.docsDirectory(), markdownFile.fileName()));
         LocalImageTransformer.builder()
                 .markdownFile(markdownFile)
                 .build()
@@ -87,6 +92,7 @@ public class MarkdownRenderer {
                 .nodeRendererFactory(new RedTextNodeRenderer.Factory())
                 .nodeRendererFactory(new GroovyInlineNodeRenderer.Factory())
                 .attributeProviderFactory(context -> new ImageAttributeProvider())
+                .attributeProviderFactory(context -> new MissingPageAttributeProvider())
                 .build();
         return new MarkdownRenderResult(renderer.render(document), frontMatter, mermaidBlockCount);
     }
@@ -104,6 +110,15 @@ public class MarkdownRenderer {
         };
         document.accept(visitor);
         return count[0];
+    }
+
+    private static class MissingPageAttributeProvider implements AttributeProvider {
+        @Override
+        public void setAttributes(Node node, String tagName, Map<String, String> attributes) {
+            if (WikiLinkTransformer.isMissingLink(node)) {
+                attributes.put("class", "missing-page");
+            }
+        }
     }
 
     public static class ImageAttributeProvider implements AttributeProvider {
