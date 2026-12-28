@@ -1,5 +1,8 @@
 package uk.anbu.devnotes.markdown.code;
 
+import org.commonmark.node.FencedCodeBlock;
+import org.commonmark.node.Node;
+import uk.anbu.devnotes.mdtransform.BlockHandler;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import j2html.tags.ContainerTag;
@@ -18,7 +21,17 @@ import static j2html.TagCreator.*;
 
 @Slf4j
 @RequiredArgsConstructor
-public class DatabaseMetadataBlockTranslator {
+public class DatabaseMetadataBlockTranslator implements BlockHandler {
+
+    @Override
+    public String type() {
+        return "database-metadata";
+    }
+
+    @Override
+    public Optional<Node> html(FencedCodeBlock block) {
+        return translate(block.getLiteral()).map(Node.class::cast);
+    }
 
     public Optional<HtmlBlock> translate(String yaml) {
         try {

@@ -17,7 +17,7 @@ import org.springframework.web.server.ResponseStatusException;
 import uk.anbu.devnotes.markdown.code.DataBlockTranslator;
 import uk.anbu.devnotes.markdown.code.datablock.DataBlocks;
 import uk.anbu.devnotes.markdown.code.datablock.DataBlocks.DataBlock;
-import uk.anbu.devnotes.markdown.code.datablock.ParameterRegistry;
+import uk.anbu.devnotes.mdtransform.block.ParameterRegistry;
 import uk.anbu.devnotes.markdown.code.datablock.QueryParameters;
 import uk.anbu.devnotes.markdown.code.datablock.SelectQuery;
 import uk.anbu.devnotes.types.MarkdownFile;

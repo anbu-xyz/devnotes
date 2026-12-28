@@ -10,7 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import uk.anbu.devnotes.markdown.link.WikiPageIndex;
+import uk.anbu.devnotes.mdtransform.tag.WikiPageIndex;
 import uk.anbu.devnotes.module.AwesomeBar;
 import uk.anbu.devnotes.service.AwesomeBarService;
 import uk.anbu.devnotes.service.ConfigService;

@@ -1,5 +1,8 @@
-package uk.anbu.devnotes.markdown.code;
+package uk.anbu.devnotes.mdtransform.block;
 
+import org.commonmark.node.FencedCodeBlock;
+import uk.anbu.devnotes.mdtransform.BlockHandler;
+import java.util.Optional;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
@@ -9,7 +12,6 @@ import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.commonmark.node.HtmlBlock;
 import org.commonmark.node.Node;
-import uk.anbu.devnotes.markdown.code.datablock.ParameterRegistry;
 
 import java.util.Map;
 
@@ -17,8 +19,18 @@ import static j2html.TagCreator.*;
 
 @Slf4j
 @RequiredArgsConstructor
-public class ParameterBlockTranslator {
+public class ParameterBlockTranslator implements BlockHandler {
     private final ParameterRegistry parameterRegistry;
+
+    @Override
+    public String type() {
+        return "parameter";
+    }
+
+    @Override
+    public Optional<Node> html(FencedCodeBlock block) {
+        return Optional.of(renderParameterBlock(block.getLiteral()));
+    }
 
     @SneakyThrows
     public Node renderParameterBlock(String yaml) {

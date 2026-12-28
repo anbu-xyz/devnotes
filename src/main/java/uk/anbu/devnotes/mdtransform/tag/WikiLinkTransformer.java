@@ -1,4 +1,4 @@
-package uk.anbu.devnotes.markdown.link;
+package uk.anbu.devnotes.mdtransform.tag;
 
 import org.commonmark.node.Image;
 import org.commonmark.node.Link;

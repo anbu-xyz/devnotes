@@ -5,7 +5,7 @@ import spock.lang.Shared
 import spock.lang.Specification
 import spock.lang.TempDir
 import uk.anbu.devnotes.cash.ExchangeRates
-import uk.anbu.devnotes.markdown.code.datablock.ParameterRegistry
+import uk.anbu.devnotes.mdtransform.block.ParameterRegistry
 import uk.anbu.devnotes.service.ConfigService
 import uk.anbu.devnotes.service.DatasourceConfigResolver
 import uk.anbu.devnotes.service.ExchangeRateService

@@ -1,5 +1,9 @@
-package uk.anbu.devnotes.markdown.code;
+package uk.anbu.devnotes.mdtransform.block;
 
+import org.commonmark.node.FencedCodeBlock;
+import org.commonmark.node.Node;
+import uk.anbu.devnotes.mdtransform.BlockHandler;
+import uk.anbu.devnotes.mdtransform.ContentHash;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
@@ -8,7 +12,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.commonmark.node.HtmlBlock;
 import org.commonmark.parser.Parser;
 import org.commonmark.renderer.html.HtmlRenderer;
-import uk.anbu.devnotes.markdown.code.todo.TodoConfig;
 
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
@@ -17,12 +20,21 @@ import java.util.Map;
 import java.util.Optional;
 
 import static j2html.TagCreator.*;
-import static uk.anbu.devnotes.util.FileBasedCache.generateHash;
 
 @Slf4j
-public class TodoBlockTranslator {
+public class TodoBlockTranslator implements BlockHandler {
 
     private static final ObjectMapper JSON_MAPPER = new ObjectMapper();
+
+    @Override
+    public String type() {
+        return "todo";
+    }
+
+    @Override
+    public Optional<Node> html(FencedCodeBlock block) {
+        return translate(block.getLiteral()).map(Node.class::cast);
+    }
 
     public Optional<HtmlBlock> translate(String yaml) {
         try {
@@ -44,7 +56,7 @@ public class TodoBlockTranslator {
     private HtmlBlock buildHtmlBlock(TodoConfig config, String rawYaml) {
         // Strip trailing whitespace so the hash is stable regardless of whether the
         // source file has a trailing newline before the closing fence.
-        var todoId = generateHash(rawYaml.stripTrailing());
+        var todoId = ContentHash.of(rawYaml.stripTrailing());
 
         // ── filter bar ────────────────────────────────────────────────────────
         var f = config.getFilters();

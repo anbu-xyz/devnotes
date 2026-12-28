@@ -1,5 +1,6 @@
 package uk.anbu.devnotes.util;
 
+import uk.anbu.devnotes.mdtransform.ContentHash;
 import lombok.extern.slf4j.Slf4j;
 import uk.anbu.devnotes.types.MarkdownFile;
 
@@ -7,8 +8,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 
 @Slf4j
 public class FileBasedCache {
@@ -21,20 +20,7 @@ public class FileBasedCache {
     }
 
     public static String generateHash(String input) {
-        try {
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            byte[] hash = digest.digest(input.getBytes());
-            StringBuilder hexString = new StringBuilder();
-            for (byte b : hash) {
-                String hex = Integer.toHexString(0xff & b);
-                if (hex.length() == 1) hexString.append('0');
-                hexString.append(hex);
-            }
-            return hexString.substring(0, 16); // Use first 16 characters of the hash
-        } catch (NoSuchAlgorithmException e) {
-            log.error("Error generating hash", e);
-            return "error";
-        }
+        return ContentHash.of(input);
     }
 
     public static String readFromFile(Path outputFile, String outputFileName) {

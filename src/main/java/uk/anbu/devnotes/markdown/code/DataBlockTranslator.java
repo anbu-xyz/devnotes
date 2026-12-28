@@ -19,7 +19,7 @@ import uk.anbu.devnotes.cash.ExchangeRates;
 import uk.anbu.devnotes.markdown.code.datablock.DataResult;
 import uk.anbu.devnotes.markdown.code.datablock.DataResult.BlobSize;
 import uk.anbu.devnotes.markdown.code.datablock.DataResultStore;
-import uk.anbu.devnotes.markdown.code.datablock.ParameterRegistry;
+import uk.anbu.devnotes.mdtransform.block.ParameterRegistry;
 import uk.anbu.devnotes.markdown.code.datablock.QueryParameters;
 import uk.anbu.devnotes.markdown.code.datablock.YamlCodeblockConfig;
 import uk.anbu.devnotes.service.ConfigService;

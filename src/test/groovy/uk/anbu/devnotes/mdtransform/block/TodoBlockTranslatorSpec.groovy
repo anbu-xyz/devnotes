@@ -1,9 +1,8 @@
-package uk.anbu.devnotes.markdown.code
+package uk.anbu.devnotes.mdtransform.block
 
 import org.jsoup.Jsoup
 import spock.lang.Shared
 import spock.lang.Specification
-import uk.anbu.devnotes.markdown.code.todo.TodoConfig
 
 import java.time.LocalDate
 

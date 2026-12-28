@@ -21,7 +21,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
 
-import static uk.anbu.devnotes.markdown.code.ExcalidrawBlockTranslator.EXTENSION;
+import static uk.anbu.devnotes.mdtransform.block.ExcalidrawBlockTranslator.EXTENSION;
 
 @Slf4j
 @RequiredArgsConstructor

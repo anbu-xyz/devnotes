@@ -6,7 +6,7 @@ import org.commonmark.parser.Parser
 import org.commonmark.renderer.html.HtmlRenderer
 import spock.lang.Specification
 import spock.lang.TempDir
-import uk.anbu.devnotes.markdown.code.datablock.ParameterRegistry
+import uk.anbu.devnotes.mdtransform.block.ParameterRegistry
 import uk.anbu.devnotes.module.GroovyRenderer
 import uk.anbu.devnotes.service.ConfigService
 import uk.anbu.devnotes.service.DatasourceConfigResolver
@@ -20,7 +20,7 @@ class CodeBlockTransformerSpec extends Specification {
     Path docs
 
     GroovyRenderer groovy = Mock()
-    DatabaseMetadataBlockTranslator metadata = Mock()
+    DatabaseMetadataBlockTranslator metadata = Spy()
 
     private String render(String markdown, Map overrides = [:]) {
         def document = Parser.builder().build().parse(markdown)

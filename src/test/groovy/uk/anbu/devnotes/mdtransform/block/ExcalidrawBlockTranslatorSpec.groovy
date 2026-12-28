@@ -1,5 +1,6 @@
-package uk.anbu.devnotes.markdown.code
+package uk.anbu.devnotes.mdtransform.block
 
+import uk.anbu.devnotes.util.DocsPaths;
 import org.jsoup.Jsoup
 import spock.lang.Specification
 import spock.lang.TempDir
@@ -19,7 +20,7 @@ class ExcalidrawBlockTranslatorSpec extends Specification {
 
     def setup() {
         docs = Files.createDirectories(tempDir.resolve("docs/diagrams")).parent
-        translator = new ExcalidrawBlockTranslator(docs)
+        translator = new ExcalidrawBlockTranslator({ DocsPaths.resolve(docs, it) })
     }
 
     private def element(String content) {

@@ -16,18 +16,18 @@ import org.commonmark.parser.Parser;
 import org.commonmark.renderer.html.AttributeProvider;
 import org.commonmark.renderer.html.HtmlRenderer;
 import uk.anbu.devnotes.markdown.FrontMatterParser;
-import uk.anbu.devnotes.markdown.check.SymbolTransformer;
+import uk.anbu.devnotes.mdtransform.tag.SymbolTransformer;
 import uk.anbu.devnotes.markdown.code.CodeBlockTransformer;
 import uk.anbu.devnotes.markdown.code.DatabaseMetadataBlockTranslator;
-import uk.anbu.devnotes.markdown.code.datablock.ParameterRegistry;
+import uk.anbu.devnotes.mdtransform.block.ParameterRegistry;
 import uk.anbu.devnotes.markdown.groovy.GroovyInlineNodeRenderer;
 import uk.anbu.devnotes.markdown.groovy.GroovyInlineTransformer;
-import uk.anbu.devnotes.markdown.image.LocalImageTransformer;
-import uk.anbu.devnotes.markdown.link.LocalLinkTransformer;
-import uk.anbu.devnotes.markdown.link.WikiLinkTransformer;
-import uk.anbu.devnotes.markdown.link.WikiPageIndex;
-import uk.anbu.devnotes.markdown.red.RedTextNodeRenderer;
-import uk.anbu.devnotes.markdown.red.RedTextTransformer;
+import uk.anbu.devnotes.mdtransform.tag.LocalImageTransformer;
+import uk.anbu.devnotes.mdtransform.tag.LocalLinkTransformer;
+import uk.anbu.devnotes.mdtransform.tag.WikiLinkTransformer;
+import uk.anbu.devnotes.mdtransform.tag.WikiPageIndex;
+import uk.anbu.devnotes.mdtransform.tag.RedTextNodeRenderer;
+import uk.anbu.devnotes.mdtransform.tag.RedTextTransformer;
 import uk.anbu.devnotes.service.ConfigService;
 import uk.anbu.devnotes.service.DatasourceConfigResolver;
 import uk.anbu.devnotes.service.ExchangeRateService;
@@ -84,7 +84,7 @@ public class MarkdownRenderer {
         WikiLinkTransformer.transform(document,
                 new WikiPageIndex(markdownFile.docsDirectory(), markdownFile.fileName()));
         LocalImageTransformer.builder()
-                .markdownFile(markdownFile)
+                .pageName(markdownFile.fileName())
                 .build()
                 .transform(document);
         HtmlRenderer renderer = HtmlRenderer.builder()

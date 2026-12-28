@@ -1,4 +1,4 @@
-package uk.anbu.devnotes.markdown.image
+package uk.anbu.devnotes.mdtransform.tag
 
 import org.commonmark.node.Image
 import org.commonmark.node.Paragraph
@@ -19,7 +19,7 @@ class LocalImageTransformerSpec extends Specification {
         given:
         def markdownFile = new MarkdownFile(tempDir, fileName)
         def transformer = LocalImageTransformer.builder()
-                .markdownFile(markdownFile)
+                .pageName(markdownFile.fileName())
                 .build()
         def image = new Image()
         image.setDestination(imagePath)
@@ -49,7 +49,7 @@ class LocalImageTransformerSpec extends Specification {
         given:
         def markdownFile = new MarkdownFile(tempDir, "some-file.md")
         def transformer = LocalImageTransformer.builder()
-                .markdownFile(markdownFile)
+                .pageName(markdownFile.fileName())
                 .build()
         def image = new Image()
         image.setDestination("/plantumlContent?data=ABC123")
@@ -67,7 +67,7 @@ class LocalImageTransformerSpec extends Specification {
         given:
         def markdownFile = new MarkdownFile(tempDir, "some-file.md")
         def transformer = LocalImageTransformer.builder()
-                .markdownFile(markdownFile)
+                .pageName(markdownFile.fileName())
                 .build()
         def image = new Image()
         image.setDestination("image with spaces.png")
@@ -87,7 +87,7 @@ class LocalImageTransformerSpec extends Specification {
         given:
         def markdownFile = new MarkdownFile(tempDir, "some-file.md")
         def transformer = LocalImageTransformer.builder()
-                .markdownFile(markdownFile)
+                .pageName(markdownFile.fileName())
                 .build()
 
         // Create a nested structure
@@ -114,7 +114,7 @@ class LocalImageTransformerSpec extends Specification {
         given:
         def markdownFile = new MarkdownFile(tempDir, fileName)
         def transformer = LocalImageTransformer.builder()
-                .markdownFile(markdownFile)
+                .pageName(markdownFile.fileName())
                 .build()
         def image = new Image()
         image.setDestination(imagePath)

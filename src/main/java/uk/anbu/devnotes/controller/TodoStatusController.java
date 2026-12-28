@@ -11,8 +11,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import uk.anbu.devnotes.markdown.code.TodoBlockTranslator;
-import uk.anbu.devnotes.markdown.code.todo.TodoConfig;
+import uk.anbu.devnotes.mdtransform.block.TodoBlockTranslator;
+import uk.anbu.devnotes.mdtransform.block.TodoConfig;
 import uk.anbu.devnotes.service.TodoService;
 import uk.anbu.devnotes.service.ConfigService;
 

@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import uk.anbu.devnotes.markdown.code.DataBlockTranslator;
 import uk.anbu.devnotes.markdown.code.datablock.DataBlocks;
-import uk.anbu.devnotes.markdown.code.datablock.ParameterRegistry;
+import uk.anbu.devnotes.mdtransform.block.ParameterRegistry;
 import uk.anbu.devnotes.markdown.code.datablock.YamlCodeblockConfig;
 import uk.anbu.devnotes.service.ConfigService;
 import uk.anbu.devnotes.service.EncryptionService;

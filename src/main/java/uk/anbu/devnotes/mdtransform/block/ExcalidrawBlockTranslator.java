@@ -1,8 +1,13 @@
-package uk.anbu.devnotes.markdown.code;
+package uk.anbu.devnotes.mdtransform.block;
 
+import org.commonmark.node.FencedCodeBlock;
+import org.commonmark.node.HtmlBlock;
+import org.commonmark.node.Node;
+import uk.anbu.devnotes.mdtransform.BlockHandler;
+import java.util.Optional;
+import java.util.function.Function;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import uk.anbu.devnotes.util.DocsPaths;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -15,14 +20,27 @@ import static j2html.TagCreator.div;
  * Turns an {@code excalidraw} block into an element that the browser draws. The block holds
  * either the scene JSON or the path of a {@code .excalidraw} file inside the docs folder.
  */
-public class ExcalidrawBlockTranslator {
+public class ExcalidrawBlockTranslator implements BlockHandler {
 
     public static final String EXTENSION = ".excalidraw";
 
-    private final Path docsDirectory;
+    private final Function<String, Path> docsFile;
 
-    public ExcalidrawBlockTranslator(Path docsDirectory) {
-        this.docsDirectory = docsDirectory;
+    /** @param docsFile the file of that name in the docs folder; rejects a name leading outside it */
+    public ExcalidrawBlockTranslator(Function<String, Path> docsFile) {
+        this.docsFile = docsFile;
+    }
+
+    @Override
+    public String type() {
+        return "excalidraw";
+    }
+
+    @Override
+    public Optional<Node> html(FencedCodeBlock block) {
+        var node = new HtmlBlock();
+        node.setLiteral(render(block.getLiteral()));
+        return Optional.of(node);
     }
 
     public String render(String blockContent) {
@@ -35,12 +53,12 @@ public class ExcalidrawBlockTranslator {
             return error("Expected the path of an " + EXTENSION + " file, or the scene JSON");
         }
         try {
-            var path = DocsPaths.resolve(docsDirectory, file);
+            var path = docsFile.apply(file);
             if (!Files.isRegularFile(path)) {
                 return error("Drawing not found: " + file);
             }
             return renderScene(Files.readString(path, StandardCharsets.UTF_8), file);
-        } catch (DocsPaths.OutsideDocsException e) {
+        } catch (IllegalArgumentException e) {
             return error(e.getMessage() + ": " + file);
         } catch (IOException e) {
             return error("Could not read " + file + ": " + e.getMessage());

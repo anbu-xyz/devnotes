@@ -1,10 +1,11 @@
 package uk.anbu.devnotes.markdown.code
 
+import uk.anbu.devnotes.mdtransform.block.ParameterBlockTranslator
 import org.commonmark.node.Node
 import spock.lang.Specification
 import spock.lang.TempDir
 import spock.lang.Shared
-import uk.anbu.devnotes.markdown.code.datablock.ParameterRegistry
+import uk.anbu.devnotes.mdtransform.block.ParameterRegistry
 import uk.anbu.devnotes.markdown.code.datablock.YamlCodeblockConfig
 import uk.anbu.devnotes.service.ConfigService
 import uk.anbu.devnotes.service.DatasourceConfigResolver

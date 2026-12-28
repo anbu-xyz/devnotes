@@ -10,7 +10,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
-import uk.anbu.devnotes.markdown.code.todo.TodoConfig;
+import uk.anbu.devnotes.mdtransform.block.TodoConfig;
 
 import java.io.IOException;
 import java.nio.file.Files;

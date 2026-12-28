@@ -1,9 +1,8 @@
-package uk.anbu.devnotes.markdown.code
+package uk.anbu.devnotes.mdtransform.block
 
 import org.commonmark.node.Node
 import spock.lang.Specification
 import spock.lang.Shared
-import uk.anbu.devnotes.markdown.code.datablock.ParameterRegistry
 
 class ParameterBlockTranslatorSpec extends Specification {
 

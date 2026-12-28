@@ -1,10 +1,9 @@
-package uk.anbu.devnotes.markdown.image;
+package uk.anbu.devnotes.mdtransform.tag;
 
 import lombok.Builder;
 import lombok.extern.slf4j.Slf4j;
 import org.commonmark.node.Image;
 import org.commonmark.node.Node;
-import uk.anbu.devnotes.types.MarkdownFile;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -13,11 +12,12 @@ import java.nio.charset.StandardCharsets;
 @Builder
 public class LocalImageTransformer {
 
-    private final MarkdownFile markdownFile;
+    /** The page's path in the docs folder. */
+    private final String pageName;
 
     public void transform(Node current) {
         if (current instanceof Image image) {
-            var markdownFilename =  markdownFile.fileName();
+            var markdownFilename =  pageName;
             if (markdownFilename == null) {
                 markdownFilename = "";
             }

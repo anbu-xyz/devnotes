@@ -1,6 +1,6 @@
 package uk.anbu.devnotes.controller;
 
-import uk.anbu.devnotes.markdown.code.ExcalidrawBlockTranslator;
+import uk.anbu.devnotes.mdtransform.block.ExcalidrawBlockTranslator;
 import uk.anbu.devnotes.util.DocsPaths;
 import gg.jte.TemplateEngine;
 import gg.jte.TemplateOutput;
@@ -356,7 +356,7 @@ public class MarkdownController {
     private ContentWithType fetchExcalidrawContent(String filename, Path markdownRoot) {
         TemplateOutput output = new StringOutput();
         var params = new HashMap<String, Object>();
-        params.put("drawingHtml", new ExcalidrawBlockTranslator(markdownRoot).renderFile(filename));
+        params.put("drawingHtml", new ExcalidrawBlockTranslator(file -> DocsPaths.resolve(markdownRoot, file)).renderFile(filename));
         params.put("title", filename);
         templateEngine.render("render/excalidraw.jte", params, output);
 

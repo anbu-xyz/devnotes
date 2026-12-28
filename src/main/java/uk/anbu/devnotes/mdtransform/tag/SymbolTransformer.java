@@ -1,4 +1,4 @@
-package uk.anbu.devnotes.markdown.check;
+package uk.anbu.devnotes.mdtransform.tag;
 
 import org.commonmark.node.Node;
 import org.commonmark.node.Text;
