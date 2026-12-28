@@ -3,7 +3,7 @@
 Data blocks use a YAML mini-language inside a `` ```data `` fence:
 
 ```yaml
-source: myDatasource          # references datasource.yaml key
+source: myDatasource          # references datasource.yaml key; read only unless it says readOnly: false
 query: SELECT * FROM users WHERE id = :userId
 parameters:
   userId:
@@ -96,3 +96,10 @@ no value is not stored. A YAML-local `type` still applies to an overriding value
 The rendered table carries the shared params in `data-datablock-params` (combined single-column
 results too), because Refresh and Export hash them to find the block. Edit sends the URL parameters
 as `urlParams` and replays the `parameter` blocks. User-facing description: README, "Query parameters".
+
+## Read-only datasources
+
+All JDBC connections are opened by `service/DatasourceConnections.run`. `DataSourceConfig.readOnly`
+defaults to true (also when `datasource.yaml` does not have it); the connection is then marked read
+only and rolled back after the work. The data page API passes `forceReadOnly`. On `/config` the
+checkbox is followed by a hidden `false` with the same name, so unchecking it posts a value.

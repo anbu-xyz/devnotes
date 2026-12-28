@@ -690,7 +690,14 @@ datasource2:
   url: "jdbc:postgresql://localhost:5432/db2"
   username: "user2"
   password: "pass2"
+  readOnly: false
 ```
+
+A datasource is **read only** unless it has `readOnly: false`, which is also the **Read only** checkbox
+on `/config`. On a read-only datasource every query runs in a transaction marked read only and then
+rolled back. Some drivers ignore the mark, and statements that commit on their own, such as DDL, are
+not undone, so use a read-only database user where it matters. Queries from agents are always run this
+way, whatever the setting.
 
 #### Encrypting datasource passwords
 

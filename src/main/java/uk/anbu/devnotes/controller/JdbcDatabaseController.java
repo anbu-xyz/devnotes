@@ -15,6 +15,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import uk.anbu.devnotes.markdown.code.databasemetadata.DatabaseMetadataConfig;
 import uk.anbu.devnotes.service.ConfigService;
+import uk.anbu.devnotes.service.DatasourceConnections;
 import uk.anbu.devnotes.util.JdbcTypeMapper;
 
 import java.io.File;
@@ -76,13 +77,13 @@ public class JdbcDatabaseController {
 
         var effectiveTablePattern = tablePattern != null && !tablePattern.isBlank() ? tablePattern : "%";
 
-        try (var conn = DriverManager.getConnection(dbConfig.url(), dbConfig.username(), dbConfig.password())) {
+        return DatasourceConnections.run(dbConfig, false, conn -> {
             var dbMetaData    = conn.getMetaData();
             var dbProductName = dbMetaData.getDatabaseProductName();
             var typeFieldName = JdbcTypeMapper.resolveTypeFieldName(dbProductName);
             return fetchAllTables(dbMetaData, configName, schemaPattern, effectiveTablePattern,
                 dbProductName, typeFieldName);
-        }
+        });
     }
 
     private Map<String, DatabaseMetadataConfig> fetchAllTables(

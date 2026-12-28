@@ -104,6 +104,15 @@
                                value="********" class="config-input"
                                :disabled="deleted['${entry.getKey()}']">
                     </div>
+                    <div class="form-group">
+                        <label for="${entry.getKey()}-read-only">Read only:</label>
+                        <input type="checkbox" id="${entry.getKey()}-read-only"
+                               name="datasources[${entry.getKey()}].readOnly"
+                               value="true" checked="${entry.getValue().readOnly()}"
+                               :disabled="deleted['${entry.getKey()}']">
+                        <input type="hidden" name="datasources[${entry.getKey()}].readOnly" value="false"
+                               :disabled="deleted['${entry.getKey()}']">
+                    </div>
                 </div>
             </div>
         @endfor
@@ -136,6 +145,14 @@
                     <input type="password" :id="newName + '-new-password'"
                            :name="newName ? 'datasources[' + newName + '].password' : ''"
                            class="config-input" :disabled="!newName">
+                </div>
+                <div class="form-group">
+                    <label :for="newName + '-new-read-only'">Read only:</label>
+                    <input type="checkbox" :id="newName + '-new-read-only'"
+                           :name="newName ? 'datasources[' + newName + '].readOnly' : ''"
+                           value="true" checked :disabled="!newName">
+                    <input type="hidden" :name="newName ? 'datasources[' + newName + '].readOnly' : ''"
+                           value="false" :disabled="!newName">
                 </div>
             </div>
         </div>

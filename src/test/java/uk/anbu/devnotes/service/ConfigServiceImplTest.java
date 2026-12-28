@@ -111,6 +111,32 @@ class ConfigServiceImplTest {
         assertEquals("anotherUser", updatedAnotherDB.username());
     }
 
+    @Test
+    void testDataSourceIsReadOnlyUnlessItSaysOtherwise(@TempDir Path tempDir) throws IOException {
+        Files.createDirectories(tempDir.resolve("config"));
+        Files.writeString(tempDir.resolve("config/datasource.yaml"),
+                "plain:\n  url: jdbc:a\nwritable:\n  url: jdbc:b\n  readOnly: false\n");
+        configService.setDocsDirectory(tempDir.toString());
+
+        configService.init();
+
+        assertTrue(configService.getDataSourceConfig("plain").readOnly());
+        assertFalse(configService.getDataSourceConfig("writable").readOnly());
+    }
+
+    @Test
+    void testReadOnlySettingIsKeptThroughEditSaveAndReload(@TempDir Path tempDir) {
+        configService.setDocsDirectory(tempDir.toString());
+        configService.setChromeDriverLocation("");
+
+        configService.updateDataSources(Map.of("datasources[testDB].readOnly", "false"));
+        configService.updateDataSources(Map.of("datasources[testDB].url", "jdbc:new:url"));
+        configService.saveAndReloadConfig();
+
+        assertFalse(configService.getDataSourceConfig("testDB").readOnly());
+        assertEquals("jdbc:new:url", configService.getDataSourceConfig("testDB").url());
+    }
+
     // -------------------------------------------------------------------------
     // Encryption tests
     // -------------------------------------------------------------------------

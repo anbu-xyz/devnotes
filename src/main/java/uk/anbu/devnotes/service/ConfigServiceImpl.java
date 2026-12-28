@@ -60,7 +60,7 @@ public class ConfigServiceImpl implements ConfigService {
                             String rawPassword = e.getValue().password();
                             String password = decryptPassword(e.getKey(), rawPassword);
                             return new DataSourceConfig(e.getKey(), e.getValue().url(),
-                                    e.getValue().username(), password);
+                                    e.getValue().username(), password, e.getValue().readOnly());
                         })
                         .collect(Collectors.toMap(DataSourceConfig::name, v -> v));
                 // replaced only once every password has been read, so a failure loses nothing
@@ -103,9 +103,10 @@ public class ConfigServiceImpl implements ConfigService {
                 DataSourceConfig config = updatedDataSources.getOrDefault(dataSourceName, new DataSourceConfig(dataSourceName, "", "", ""));
 
                 config = switch (property) {
-                    case "url" -> new DataSourceConfig(dataSourceName, entry.getValue(), config.username(), config.password());
-                    case "username" -> new DataSourceConfig(dataSourceName, config.url(), entry.getValue(), config.password());
-                    case "password" -> !entry.getValue().equals("********") ? new DataSourceConfig(dataSourceName, config.url(), config.username(), entry.getValue()) : config;
+                    case "url" -> config.withUrl(entry.getValue());
+                    case "username" -> config.withUsername(entry.getValue());
+                    case "password" -> !entry.getValue().equals("********") ? config.withPassword(entry.getValue()) : config;
+                    case "readOnly" -> config.withReadOnly(Boolean.parseBoolean(entry.getValue()));
                     default -> config;
                 };
 
@@ -197,8 +198,7 @@ public class ConfigServiceImpl implements ConfigService {
                 .map(e -> {
                     String pwd = e.getValue().password();
                     String stored = EncryptionService.isEncrypted(pwd) ? pwd : encryptionService.encrypt(pwd);
-                    return new DataSourceConfig(e.getKey(), e.getValue().url(),
-                            e.getValue().username(), stored);
+                    return e.getValue().withPassword(stored);
                 })
                 .collect(Collectors.toMap(DataSourceConfig::name, v -> v));
     }

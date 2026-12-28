@@ -13,7 +13,6 @@ import org.commonmark.node.FencedCodeBlock;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.ResultSetExtractor;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.jdbc.datasource.SingleConnectionDataSource;
 import uk.anbu.devnotes.cash.CurrencyCodes;
 import uk.anbu.devnotes.cash.ExchangeRates;
@@ -25,6 +24,7 @@ import uk.anbu.devnotes.markdown.code.datablock.QueryParameters;
 import uk.anbu.devnotes.markdown.code.datablock.YamlCodeblockConfig;
 import uk.anbu.devnotes.service.ConfigService;
 import uk.anbu.devnotes.service.DatasourceConfigResolver;
+import uk.anbu.devnotes.service.DatasourceConnections;
 import uk.anbu.devnotes.service.EncryptionService;
 import uk.anbu.devnotes.service.ExchangeRateService;
 import uk.anbu.devnotes.types.CurrencyPair;
@@ -309,33 +309,12 @@ public class DataBlockTranslator {
 
     private Queried runQuery(ConfigService.DataSourceConfig dsConfig, YamlCodeblockConfig config, int maxRows,
                              Map<String, Object> sharedParams, boolean readOnly) {
-        var ds = dataSource(dsConfig);
-        if (!readOnly) {
-            return query(ds, config, maxRows, sharedParams);
-        }
-        try (var connection = ds.getConnection()) {
-            try {
-                connection.setReadOnly(true);
-            } catch (SQLException e) {
-                log.debug("The driver does not support read-only connections", e);
-            }
-            connection.setAutoCommit(false);
-            try {
-                return query(new SingleConnectionDataSource(connection, true), config, maxRows, sharedParams);
-            } finally {
-                connection.rollback();
-            }
+        try {
+            return DatasourceConnections.run(dsConfig, readOnly, connection ->
+                    query(new SingleConnectionDataSource(connection, true), config, maxRows, sharedParams));
         } catch (SQLException e) {
             throw new IllegalStateException(e.getMessage(), e);
         }
-    }
-
-    private static DriverManagerDataSource dataSource(ConfigService.DataSourceConfig dsConfig) {
-        DriverManagerDataSource ds = new DriverManagerDataSource();
-        ds.setUrl(dsConfig.url());
-        ds.setUsername(dsConfig.username());
-        ds.setPassword(dsConfig.password());
-        return ds;
     }
 
     private static Queried query(DataSource ds, YamlCodeblockConfig config, int maxRows,
@@ -715,9 +694,14 @@ public class DataBlockTranslator {
         if (dsConfig == null) {
             throw new IllegalArgumentException("DataSource '" + dataSourceName + "' not configured.");
         }
-        var named = new NamedParameterJdbcTemplate(new JdbcTemplate(dataSource(dsConfig)));
         var paramSource = QueryParameters.source(config, sharedParams);
-        return named.query(config.getQuery(), paramSource, extractor);
+        try {
+            return DatasourceConnections.run(dsConfig, false, connection -> new NamedParameterJdbcTemplate(
+                    new SingleConnectionDataSource(connection, true))
+                    .query(config.getQuery(), paramSource, extractor));
+        } catch (SQLException e) {
+            throw new IllegalStateException(e.getMessage(), e);
+        }
     }
 
     @SneakyThrows

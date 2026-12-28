@@ -8,12 +8,12 @@ import gg.jte.output.StringOutput;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import uk.anbu.devnotes.markdown.code.databasemetadata.DatabaseMetadataConfig;
 import uk.anbu.devnotes.service.ConfigService;
+import uk.anbu.devnotes.service.DatasourceConnections;
 import uk.anbu.devnotes.util.JdbcTypeMapper;
 
 import java.sql.Connection;
@@ -63,12 +63,7 @@ public class DatabaseMetadataController {
 
         // Open JDBC connection
         try {
-            DriverManagerDataSource ds = new DriverManagerDataSource();
-            ds.setUrl(dsConfig.url());
-            ds.setUsername(dsConfig.username());
-            ds.setPassword(dsConfig.password());
-
-            try (Connection conn = ds.getConnection()) {
+            return DatasourceConnections.run(dsConfig, false, conn -> {
                 DatabaseMetaData meta = conn.getMetaData();
                 var dbProductName = meta.getDatabaseProductName();
                 var typeFieldName = JdbcTypeMapper.resolveTypeFieldName(dbProductName);
@@ -79,7 +74,7 @@ public class DatabaseMetadataController {
                 }
 
                 return renderDiffTemplate(tableName, config, liveColumns, typeFieldName);
-            }
+            });
         } catch (Exception e) {
             log.error("JDBC error during database-metadata check for table '{}' on datasource '{}'",
                     tableName, datasource, e);

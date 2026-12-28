@@ -35,7 +35,31 @@ public interface ConfigService {
     void changeEncryptionKey(Runnable activateNewKey);
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record DataSourceConfig(String name, String url, String username, String password) {
+    record DataSourceConfig(String name, String url, String username, String password, Boolean readOnly) {
+        /** A datasource is read only unless it says otherwise. */
+        public DataSourceConfig {
+            readOnly = readOnly == null || readOnly;
+        }
+
+        public DataSourceConfig(String name, String url, String username, String password) {
+            this(name, url, username, password, true);
+        }
+
+        public DataSourceConfig withUrl(String newUrl) {
+            return new DataSourceConfig(name, newUrl, username, password, readOnly);
+        }
+
+        public DataSourceConfig withUsername(String newUsername) {
+            return new DataSourceConfig(name, url, newUsername, password, readOnly);
+        }
+
+        public DataSourceConfig withPassword(String newPassword) {
+            return new DataSourceConfig(name, url, username, newPassword, readOnly);
+        }
+
+        public DataSourceConfig withReadOnly(boolean newReadOnly) {
+            return new DataSourceConfig(name, url, username, password, newReadOnly);
+        }
     }
 
     record OtherConfigs(int sqlMaxRows, String chromeDriverLocation) {
