@@ -73,6 +73,15 @@ class TodoApiSpec extends Specification {
         json(call("GET", "/api/v1/todos")) == []
     }
 
+    def "the running application says where it is"() {
+        when:
+        def server = new ObjectMapper().readValue(new File("target/discovery/${port}.json"), Map)
+
+        then:
+        server.url == "http://localhost:$port"
+        server.docsDirectory == DOCS.toString()
+    }
+
     def "errors say what was wrong"() {
         when:
         def missing = call("GET", "/api/v1/todos/nope")

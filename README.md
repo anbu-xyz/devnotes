@@ -1407,6 +1407,11 @@ java -Ddevnotes.docsDirectory=/path/to/docs -jar target/devnotes-0.0.14-SNAPSHOT
 
 Then open `https://localhost:8443`. The app accepts connections from this machine only.
 
+While it runs, the app keeps its address in `~/.devnotes/servers/<port>.json`, with the certificate
+to trust, the docs folder and the process id, so that agents on this machine can find it on any port.
+Set `devnotes.discoveryDirectory` to move the file, or to blank to turn it off. A crash leaves the file
+behind, so check that the address answers.
+
 ## Browser tests
 
 The Playwright tests (`*IT` classes under `src/test/groovy`) start the app on a random port with a temporary
