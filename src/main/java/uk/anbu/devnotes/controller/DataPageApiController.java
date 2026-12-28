@@ -92,9 +92,9 @@ public class DataPageApiController {
     @Operation(operationId = "createDataPage", summary = "Create a data page",
             description = "Each query is run first; nothing is saved unless all succeed. The page is opted in.")
     public DataPageService.Page create(@RequestBody NewPage request) {
-        return authoringService.create(request.path(), request.title(), request.description(), request.tags(),
-                request.blocks() == null ? null : request.blocks().stream()
-                        .map(b -> b == null ? null : b.spec()).toList());
+        return DataPageService.shared(authoringService.create(request.path(), request.title(),
+                request.description(), request.tags(), request.blocks() == null ? null : request.blocks().stream()
+                        .map(b -> b == null ? null : b.spec()).toList()));
     }
 
     @PostMapping(value = "/blocks", consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -136,12 +136,12 @@ public class DataPageApiController {
 
     @GetMapping("/page")
     @Operation(operationId = "getDataPage", summary = "Read a data page and describe its queries",
-            description = "The page's markdown, and each data block's query and parameters.")
+            description = "The page's markdown, without the headers of its REST blocks, and each data block's query and parameters.")
     @ApiResponse(responseCode = "200", description = "The page")
     @ApiResponse(responseCode = "404", description = "No opted-in page at that path",
             content = @Content(schema = @Schema(implementation = TodoApiController.Error.class)))
     public DataPageService.Page page(@RequestParam String path) {
-        return dataPageService.page(path);
+        return DataPageService.shared(dataPageService.page(path));
     }
 
     @PostMapping(value = "/results", consumes = MediaType.APPLICATION_JSON_VALUE)

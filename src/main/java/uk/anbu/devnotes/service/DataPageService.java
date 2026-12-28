@@ -1,5 +1,6 @@
 package uk.anbu.devnotes.service;
 
+import uk.anbu.devnotes.markdown.RestHeaders;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.commonmark.ext.front.matter.YamlFrontMatterExtension;
@@ -89,7 +90,7 @@ public class DataPageService {
                 if (tag != null && !tag.isBlank() && tags.stream().noneMatch(t -> t.equalsIgnoreCase(tag.strip()))) {
                     return;
                 }
-                var searched = path + "\n" + String.join(" ", tags) + "\n" + page.content();
+                var searched = path + "\n" + String.join(" ", tags) + "\n" + RestHeaders.strip(page.content());
                 if (!searched.toLowerCase(Locale.ROOT).contains(needle)) {
                     return;
                 }
@@ -111,6 +112,15 @@ public class DataPageService {
     /** The rows saved for the block with its default values, if it has run. Nothing is run. */
     public Optional<Results> savedResults(String path, String blockName) {
         return results(path, blockName, Map.of(), false, false);
+    }
+
+    /**
+     * The page as it is sent to a caller. {@link #page} keeps the source as written, which is what is
+     * changed and saved.
+     */
+    public static Page shared(Page page) {
+        return new Page(page.path(), page.title(), page.description(), page.tags(),
+                RestHeaders.strip(page.content()), page.blocks());
     }
 
     public Results results(String path, String blockName, Map<String, Object> supplied, boolean refresh) {

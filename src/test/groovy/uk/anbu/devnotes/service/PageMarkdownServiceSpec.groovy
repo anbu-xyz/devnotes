@@ -6,6 +6,7 @@ import org.springframework.web.server.ResponseStatusException
 import spock.lang.AutoCleanup
 import spock.lang.Specification
 import spock.lang.TempDir
+import uk.anbu.devnotes.markdown.RestHeaders
 import uk.anbu.devnotes.types.MarkdownFile
 import uk.anbu.devnotes.util.FileBasedCache
 
@@ -49,6 +50,36 @@ class PageMarkdownServiceSpec extends Specification {
 
     private static String fence(String info, String source) {
         "```${info}\n${source}\n```\n"
+    }
+
+    def "the page sent to a caller has no REST headers, while the saved page keeps them"() {
+        given:
+        def rest = "url: http://x/y\nheaders:\n  Authorization: Bearer secret"
+        def source = "---\nagent: true\n---\n[-v-] text\n\n> " + fence("rest", rest).stripTrailing().replace("\n", "\n> ") + "\n"
+        Files.writeString(docs.resolve("p.md"), source)
+        def pages = new DataPageService(config, Stub(ExchangeRateService))
+
+        when:
+        def sent = DataPageService.shared(pages.page("p.md")).content()
+
+        then:
+        !sent.contains("secret")
+        !sent.contains("headers")
+        sent.contains("[-v-] text")
+        sent.contains("> url:")
+        pages.page("p.md").content() == source
+        pages.pages(null, "secret").isEmpty()
+        pages.pages(null, "http://x/y")*.path() == ["p.md"]
+    }
+
+    def "REST blocks that cannot be read are not shown, and pages without headers are untouched"() {
+        expect:
+        !RestHeaders.strip(fence("rest", "Headers: [secret")).contains("secret")
+        !RestHeaders.strip(fence("rest", "{url: x, Headers: {a: secret}}")).contains("secret")
+        RestHeaders.strip(source) == source
+
+        where:
+        source << ["a\r\n\r\n```rest\r\nurl: x\r\n```\r\n", "```rest\njust text\n```\n", "headers: in prose\n"]
     }
 
     def "a page that has not opted in is not found"() {

@@ -48,6 +48,11 @@ public class MarkdownTransform {
         this.pages = pages;
     }
 
+    /** Replaces the handlers' blocks only, leaving tags as written. */
+    public static MarkdownTransform blocksOnly(List<? extends MarkdownHandler> handlers) {
+        return new MarkdownTransform(handlers, null);
+    }
+
     /** A part of the source that is not ordinary text; {@code replacement} is null to keep it. */
     private record Part(int start, int end, String replacement) {
     }
@@ -200,6 +205,9 @@ public class MarkdownTransform {
     }
 
     private String tags(String text) {
+        if (pages == null) {
+            return text;
+        }
         var result = RED.matcher(text).replaceAll("**$1**");
         result = SymbolTransformer.replace(result);
         return WikiLinkTransformer.asMarkdown(result, pages);

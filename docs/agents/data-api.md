@@ -58,7 +58,8 @@ Errors are `{"error": ...}`: `400` unknown, missing or ill-typed parameter; `404
 
 `GET` runs nothing. `POST` runs `data` queries on read-only datasources only and `GET` REST calls
 only; it never runs scripts. A block that was not run says why. A REST `GET` may still change
-something on the far side. `/page` above returns the source as written, headers of `rest` blocks included.
+something on the far side. `/page`, `q` searches and created pages use the source without the headers of `rest` blocks
+(`RestHeaders`); urls and bodies stay. The file is not changed.
 
 ## Cached rows
 
