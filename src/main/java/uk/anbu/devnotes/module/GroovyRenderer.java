@@ -55,6 +55,27 @@ public class GroovyRenderer {
                 .map(node -> wrapInGroovyBlock(node, groovyId, parsed.config().controlsEnabled()));
     }
 
+    /** What a block's script printed when it last ran. */
+    public record SavedOutput(String type, String output) {
+    }
+
+    /**
+     * The saved output of a {@code groovy-exec} block. Nothing is run. Empty when the script has not run
+     * yet; a block that does not cache has none.
+     */
+    public static Optional<SavedOutput> savedOutput(String literal, String cacheFileName) {
+        var parsed = parseYamlConfig(literal);
+        var file = Paths.get(cacheFileName);
+        if (!parsed.config().cachingEnabled() || !Files.exists(file)) {
+            return Optional.empty();
+        }
+        return Optional.of(new SavedOutput(parsed.targetType(), readFromFile(file, cacheFileName)));
+    }
+
+    public static boolean savesOutput(String literal) {
+        return parseYamlConfig(literal).config().cachingEnabled();
+    }
+
     /**
      * Executes a Groovy script with the given target type and returns the rendered HTML string.
      * Any execution error is embedded in a {@code <pre>} block rather than thrown.

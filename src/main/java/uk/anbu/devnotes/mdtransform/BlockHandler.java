@@ -5,14 +5,15 @@ import org.commonmark.node.Node;
 
 import java.util.Optional;
 
-/** Turns one kind of fenced code block into what the page shows for it. */
-public interface BlockHandler {
+/**
+ * Turns one kind of fenced code block into what the page shows for it. The block's source is kept on
+ * the page as {@code hidden-<type>}. Unless a handler says otherwise, the Markdown view keeps the source.
+ */
+public interface BlockHandler extends MarkdownHandler {
 
-    /** The fence's info string. Its source is kept on the page as {@code hidden-<type>}. */
-    String type();
-
-    default boolean handles(String info) {
-        return type().equals(info);
+    @Override
+    default Optional<String> markdown(FencedCodeBlock block) {
+        return Optional.empty();
     }
 
     /** The node to show for the block, or empty when nothing could be made of it. */

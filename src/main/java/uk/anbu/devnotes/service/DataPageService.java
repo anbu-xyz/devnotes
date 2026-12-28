@@ -108,7 +108,17 @@ public class DataPageService {
                 tags(page.frontMatter()), page.content(), blocks);
     }
 
+    /** The rows saved for the block with its default values, if it has run. Nothing is run. */
+    public Optional<Results> savedResults(String path, String blockName) {
+        return results(path, blockName, Map.of(), false, false);
+    }
+
     public Results results(String path, String blockName, Map<String, Object> supplied, boolean refresh) {
+        return results(path, blockName, supplied, refresh, true).orElseThrow();
+    }
+
+    private Optional<Results> results(String path, String blockName, Map<String, Object> supplied,
+                                      boolean refresh, boolean mayRun) {
         var page = requirePage(path);
         var values = new LinkedHashMap<String, Object>();
         if (supplied != null) {
@@ -148,6 +158,9 @@ public class DataPageService {
                 new ParameterRegistry(), exchangeRateService);
         var cached = refresh ? Optional.<DataResult>empty()
                 : translator.cached(config, page.file(), block.sharedParams());
+        if (cached.isEmpty() && !mayRun) {
+            return Optional.empty();
+        }
         var result = cached.orElseGet(() -> {
             if (translator.lockedDatasource(config).isPresent()) {
                 throw failure(HttpStatus.LOCKED, "Datasource " + datasource
@@ -160,7 +173,7 @@ public class DataPageService {
                 throw failure(HttpStatus.BAD_GATEWAY, "Query failed: " + e.getMessage());
             }
         });
-        return results(page.path(), block, used, result);
+        return Optional.of(results(page.path(), block, used, result));
     }
 
     private static Results results(String path, DataBlock block, Map<String, Object> parameters,

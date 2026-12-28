@@ -1,5 +1,7 @@
 package uk.anbu.devnotes.mdtransform.block;
 
+import uk.anbu.devnotes.mdtransform.Markdowns;
+import java.util.List;
 import org.commonmark.node.FencedCodeBlock;
 import uk.anbu.devnotes.mdtransform.BlockHandler;
 import java.util.Optional;
@@ -25,6 +27,23 @@ public class ParameterBlockTranslator implements BlockHandler {
     @Override
     public String type() {
         return "parameter";
+    }
+
+    @Override
+    public Optional<String> markdown(FencedCodeBlock block) {
+        Map<String, Object> params;
+        try {
+            params = new ObjectMapper(new YAMLFactory()).readValue(block.getLiteral(), new TypeReference<>() {});
+        } catch (Exception e) {
+            return Optional.empty();
+        }
+        if (params == null || params.isEmpty()) {
+            return Optional.empty();
+        }
+        var rows = params.entrySet().stream()
+                .map(e -> List.of(e.getKey(), e.getValue() == null ? "(null)" : e.getValue().toString()))
+                .toList();
+        return Optional.of(Markdowns.table(List.of("Parameter", "Default"), rows));
     }
 
     @Override

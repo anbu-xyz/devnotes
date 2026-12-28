@@ -1,5 +1,6 @@
 package uk.anbu.devnotes.mdtransform.block;
 
+import uk.anbu.devnotes.mdtransform.Markdowns;
 import org.commonmark.node.FencedCodeBlock;
 import org.commonmark.node.HtmlBlock;
 import org.commonmark.node.Node;
@@ -34,6 +35,31 @@ public class ExcalidrawBlockTranslator implements BlockHandler {
     @Override
     public String type() {
         return "excalidraw";
+    }
+
+    /** The drawing's text labels, which is what there is to read in it. */
+    @Override
+    public Optional<String> markdown(FencedCodeBlock block) {
+        var content = block.getLiteral().strip();
+        var name = content.startsWith("{") ? "Excalidraw drawing" : "Excalidraw drawing " + content;
+        try {
+            var json = content;
+            if (!content.startsWith("{")) {
+                if (!content.endsWith(EXTENSION) || content.contains("\n")) {
+                    return Optional.empty();
+                }
+                json = Files.readString(docsFile.apply(content), StandardCharsets.UTF_8);
+            }
+            var labels = new StringBuilder();
+            for (var element : new ObjectMapper().readTree(json).path("elements")) {
+                if ("text".equals(element.path("type").asText()) && !element.path("isDeleted").asBoolean()) {
+                    labels.append("\n- ").append(Markdowns.line(element.path("text").asText()));
+                }
+            }
+            return Optional.of("_" + name + (labels.isEmpty() ? ", with no text labels._" : ". Text labels:_" + labels));
+        } catch (IOException | IllegalArgumentException e) {
+            return Optional.of("_" + name + " could not be read._");
+        }
     }
 
     @Override

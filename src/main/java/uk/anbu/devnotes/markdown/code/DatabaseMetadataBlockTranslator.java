@@ -1,5 +1,9 @@
 package uk.anbu.devnotes.markdown.code;
 
+import uk.anbu.devnotes.mdtransform.Markdowns;
+import java.util.Arrays;
+import java.util.List;
+import java.util.stream.IntStream;
 import org.commonmark.node.FencedCodeBlock;
 import org.commonmark.node.Node;
 import uk.anbu.devnotes.mdtransform.BlockHandler;
@@ -26,6 +30,54 @@ public class DatabaseMetadataBlockTranslator implements BlockHandler {
     @Override
     public String type() {
         return "database-metadata";
+    }
+
+    @Override
+    public Optional<String> markdown(FencedCodeBlock block) {
+        DatabaseMetadataConfig config;
+        try {
+            config = new ObjectMapper(new YAMLFactory()).readValue(block.getLiteral(), DatabaseMetadataConfig.class);
+        } catch (Exception e) {
+            return Optional.empty();
+        }
+        var table = config.getTable();
+        var title = new StringBuilder("**").append(table == null || table.getName() == null
+                ? "(unnamed)" : table.getName()).append("**");
+        if (table != null && "view".equals(table.getType())) {
+            title.append(" (view)");
+        }
+        if (table != null && table.getDatasource() != null) {
+            title.append(", datasource ").append(table.getDatasource());
+        }
+        if (table != null && table.getDescription() != null) {
+            title.append(": ").append(Markdowns.line(table.getDescription()));
+        }
+
+        var headers = List.of("Column", "DB type", "Oracle type", "H2 type", "Java type", "Description",
+                "Values", "Constraints");
+        var constraints = hasConstraints(config);
+        var rows = new ArrayList<List<String>>();
+        config.getColumns().forEach((name, column) -> rows.add(Arrays.asList(name, column.getDbType(),
+                column.getOracleType(), column.getH2Type(), column.getJavaType(), column.getDescription(),
+                column.getValues() == null ? "" : column.getValues().entrySet().stream()
+                        .map(v -> v.getKey() + " = " + v.getValue()).collect(Collectors.joining("; ")),
+                constraints ? constraintsOf(config, name) : "")));
+        // columns with nothing in them are left out
+        var used = IntStream.range(0, headers.size())
+                .filter(i -> i == 0 || rows.stream().anyMatch(r -> r.get(i) != null && !r.get(i).isBlank()))
+                .boxed().toList();
+        var result = new StringBuilder(title).append("\n\n").append(Markdowns.table(
+                used.stream().map(headers::get).toList(),
+                rows.stream().map(r -> used.stream().map(r::get).toList()).toList()));
+        if (!config.getIndexes().isEmpty()) {
+            result.append("\n\nIndexes: ").append(config.getIndexes().stream()
+                    .map(SchemaDiff::describe).collect(Collectors.joining(", ")));
+        }
+        if (config.getForeignKeys().stream().anyMatch(k -> k.getColumns().size() > 1)) {
+            result.append("\n\nForeign keys: ").append(config.getForeignKeys().stream()
+                    .map(SchemaDiff::describe).collect(Collectors.joining(", ")));
+        }
+        return Optional.of(result.toString());
     }
 
     @Override

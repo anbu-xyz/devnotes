@@ -1,5 +1,8 @@
 package uk.anbu.devnotes.mdtransform.block;
 
+import uk.anbu.devnotes.mdtransform.Markdowns;
+import java.util.ArrayList;
+import java.util.Locale;
 import org.commonmark.node.FencedCodeBlock;
 import org.commonmark.node.Node;
 import uk.anbu.devnotes.mdtransform.BlockHandler;
@@ -29,6 +32,45 @@ public class TodoBlockTranslator implements BlockHandler {
     @Override
     public String type() {
         return "todo";
+    }
+
+    /** A checklist. */
+    @Override
+    public Optional<String> markdown(FencedCodeBlock block) {
+        TodoConfig config;
+        try {
+            config = new ObjectMapper(new YAMLFactory()).registerModule(new JavaTimeModule())
+                    .readValue(block.getLiteral(), TodoConfig.class);
+        } catch (Exception e) {
+            return Optional.empty();
+        }
+        if (config.getItems() == null || config.getItems().isEmpty()) {
+            return Optional.of("_No tasks._");
+        }
+        var list = new StringBuilder();
+        for (var item : config.getItems()) {
+            var completed = item.getStatus() == TodoConfig.TodoStatus.COMPLETED;
+            var details = new ArrayList<String>();
+            if (item.getStatus() != null) {
+                details.add(statusLabel(item.getStatus()).toLowerCase(Locale.ROOT));
+            }
+            if (item.getCreated() != null) {
+                details.add("created " + item.getCreated());
+            }
+            if (item.getDue() != null) {
+                details.add("due " + item.getDue());
+            }
+            list.append(list.isEmpty() ? "" : "\n").append(completed ? "- [x] " : "- [ ] ")
+                    .append(Markdowns.line(item.getSummary()));
+            if (!details.isEmpty()) {
+                list.append(" (").append(String.join(", ", details)).append(')');
+            }
+            if (item.getDescription() != null && !item.getDescription().isBlank()) {
+                item.getDescription().strip().lines()
+                        .forEach(line -> list.append('\n').append(line.isBlank() ? "" : "  " + line));
+            }
+        }
+        return Optional.of(list.toString());
     }
 
     @Override

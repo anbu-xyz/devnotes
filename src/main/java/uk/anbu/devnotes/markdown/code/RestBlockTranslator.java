@@ -116,6 +116,13 @@ public class RestBlockTranslator {
         }
     }
 
+    /** Sends the request and saves its rows. */
+    public RestResult refresh(RestCodeblockConfig config, MarkdownFile markdownFile) {
+        var result = fetch(config);
+        save(result, markdownFile, config.checksum());
+        return result;
+    }
+
     private HtmlBlock render(List<Map<String, Object>> rows, RestCodeblockConfig config, String checksum) {
         if (config.getOutput() != null
                 && config.getOutput().getTemplate() != null

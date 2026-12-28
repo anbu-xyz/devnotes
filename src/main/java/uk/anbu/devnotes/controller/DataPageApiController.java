@@ -1,5 +1,6 @@
 package uk.anbu.devnotes.controller;
 
+import uk.anbu.devnotes.service.PageMarkdownService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -35,6 +36,17 @@ public class DataPageApiController {
 
     private final DataPageService dataPageService;
     private final DataPageAuthoringService authoringService;
+    private final PageMarkdownService markdownService;
+
+    private static final String MARKDOWN = "text/markdown;charset=UTF-8";
+
+    @Schema(name = "MarkdownRequest")
+    public record MarkdownRequest(
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED, example = "trades/open.md") String path,
+            @Schema(allowableValues = {"missing", "all"}, description = "Run data queries and GET REST calls "
+                    + "that have no saved rows (missing) or all of them (all)", defaultValue = "missing")
+            String refresh) {
+    }
 
     @Schema(name = "DataBlockDefinition")
     public record NewBlock(
@@ -152,8 +164,30 @@ public class DataPageApiController {
                 Boolean.TRUE.equals(request.refresh()));
     }
 
+    @GetMapping(value = "/markdown", produces = MARKDOWN)
+    @Operation(operationId = "getDataPageMarkdown", summary = "Read a page with its data as plain Markdown",
+            description = "The page as written, with its data blocks, tables and tags as ordinary Markdown. "
+                    + "Runs nothing: saved results are shown with when they were fetched.")
+    public String markdown(@RequestParam String path) {
+        return markdownService.markdown(path, PageMarkdownService.Refresh.NONE);
+    }
+
+    @PostMapping(value = "/markdown", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MARKDOWN)
+    @Operation(operationId = "refreshDataPageMarkdown", summary = "Run a page's queries and read it as Markdown",
+            description = "Runs data queries on read-only datasources and GET REST calls, then returns the "
+                    + "page. Scripts are never run. A GET may still change something on the far side.")
+    public String refreshedMarkdown(@RequestBody MarkdownRequest request) {
+        var refresh = switch (request.refresh() == null ? "missing" : request.refresh()) {
+            case "missing" -> PageMarkdownService.Refresh.MISSING;
+            case "all" -> PageMarkdownService.Refresh.ALL;
+            default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "refresh is missing or all");
+        };
+        return markdownService.markdown(request.path(), refresh);
+    }
+
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<TodoApiController.Error> failed(ResponseStatusException e) {
-        return ResponseEntity.status(e.getStatusCode()).body(new TodoApiController.Error(e.getReason()));
+        return ResponseEntity.status(e.getStatusCode()).contentType(MediaType.APPLICATION_JSON)
+                .body(new TodoApiController.Error(e.getReason()));
     }
 }

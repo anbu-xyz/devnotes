@@ -1,5 +1,6 @@
 package uk.anbu.devnotes.mdtransform.tag;
 
+import java.util.regex.Matcher;
 import org.commonmark.node.Image;
 import org.commonmark.node.Link;
 import org.commonmark.node.Node;
@@ -34,6 +35,23 @@ public final class WikiLinkTransformer {
             }
             current = next;
         }
+    }
+
+    /** The text with each {@code [[page]]} written as an ordinary link to the page's path. */
+    public static String asMarkdown(String text, WikiPageIndex index) {
+        return WIKI_LINK.matcher(text).replaceAll(match -> {
+            // a table cell writes the separator as \|
+            var parts = match.group(1).split("\\\\?\\|", 2);
+            var target = index.resolve(parts[0]);
+            if (target.isEmpty()) {
+                return Matcher.quoteReplacement(match.group());
+            }
+            var label = parts.length > 1 && !parts[1].isBlank() ? parts[1].strip() : parts[0].strip();
+            var page = target.get().page();
+            var destination = page.contains(" ") || page.contains("(") ? "<" + page + ">" : page;
+            var missing = target.get().exists() ? "" : " (missing page)";
+            return Matcher.quoteReplacement("[" + label + "](" + destination + ")" + missing);
+        });
     }
 
     public static boolean isMissingLink(Node node) {

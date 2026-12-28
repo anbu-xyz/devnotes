@@ -13,6 +13,16 @@ public class SymbolTransformer {
             "[-a-]", "➤"
     );
 
+    /** The text with the tags replaced; a backslash before a tag goes with it, as it does on the page. */
+    public static String replace(String text) {
+        var result = text;
+        for (var replacement : replacements.entrySet()) {
+            result = result.replace("\\" + replacement.getKey(), replacement.getValue())
+                    .replace(replacement.getKey(), replacement.getValue());
+        }
+        return result;
+    }
+
     public static void transform(Node node) {
         while (node != null) {
             Node firstChild = node.getFirstChild();
