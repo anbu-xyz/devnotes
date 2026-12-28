@@ -19,6 +19,8 @@ import uk.anbu.devnotes.service.ConfigService;
 import uk.anbu.devnotes.types.SearchResult;
 import uk.anbu.devnotes.types.SearchResultList;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
@@ -43,7 +45,7 @@ public class SearchLocationController {
             var result = new SearchLocationExecutor(docsDir, searchParam)
                     .getResult();
 
-            if (result.results().isEmpty()) {
+            if (result.results().isEmpty() && renderJsonResults) {
                 return ResponseEntity.notFound().build();
             } else {
                 if (renderJsonResults) {
@@ -83,7 +85,8 @@ public class SearchLocationController {
         if (result.results().size() == 1) {
             return ResponseEntity
                     .status(HttpStatus.FOUND)
-                    .header(HttpHeaders.LOCATION, "/markdown?filename=" + result.results().get(0).fileName())
+                    .header(HttpHeaders.LOCATION, "/markdown?filename="
+                            + URLEncoder.encode(result.results().get(0).fileName(), StandardCharsets.UTF_8).replace("%2F", "/"))
                     .build();
         } else {
             return ResponseEntity.ok()

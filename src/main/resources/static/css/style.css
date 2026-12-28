@@ -1760,3 +1760,23 @@ dialog.cache-clear-dialog::backdrop {
     border-radius: 999px;
     font-size: 0.8rem;
 }
+
+/* the awesome bar: in the folder toolbar and on its settings page */
+.awesome-bar-box {
+    display: inline-block;
+}
+
+.awesome-bar-box input,
+.awesome-bar-try input {
+    width: 22rem;
+    max-width: 100%;
+    padding: 0.35rem 0.6rem;
+    background: #1e1e1e;
+    color: #e0e0e0;
+    border: 1px solid #555;
+    border-radius: 4px;
+}
+
+.awesome-bar-commands input[name="url"] {
+    width: 28rem;
+}

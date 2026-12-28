@@ -57,10 +57,11 @@ public class LocalOriginFilter extends OncePerRequestFilter {
         if (site == null || "same-origin".equals(site) || "none".equals(site)) {
             return true;
         }
-        // following a link to a page is fine, except to the URL that runs commands
+        // following a link to a page is fine, except to the URLs that run commands
         return "GET".equals(request.getMethod())
                 && "navigate".equals(request.getHeader("Sec-Fetch-Mode"))
                 && "document".equals(request.getHeader("Sec-Fetch-Dest"))
+                && !"/go".equals(request.getRequestURI())
                 && !request.getRequestURI().startsWith("/awesome-bar/command");
     }
 }

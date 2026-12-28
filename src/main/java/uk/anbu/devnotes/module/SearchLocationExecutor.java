@@ -20,17 +20,21 @@ public class SearchLocationExecutor {
         final String[] searchTerms = searchParamLowercase.split("\\s+");
 
         List<SearchResult> results;
-        var extensionsToSearch = List.of("md");
-
         try (var files = Files.walk(docsDir)) {
             results = files.filter(Files::isRegularFile)
                     .map(path -> pathInfo(path, docsDir))
+                    .filter(SearchLocationExecutor::isListed)
                     .filter(pathInfo -> matchInOrder(pathInfo, searchTerms))
-                    .filter(pathInfo -> extensionsToSearch.contains(pathInfo.originalPath().substring(pathInfo.originalPath().lastIndexOf('.') + 1)))
                     .map(pathInfo -> new SearchResult(pathInfo.standardizedPath(), ""))
                     .toList();
         }
-        return new SearchResultList(extensionsToSearch, results);
+        return new SearchResultList(List.of("all files"), results);
+    }
+
+    // leaves out hidden files and folders, such as .git, and cached block output
+    private static boolean isListed(PathInfo pathInfo) {
+        var path = pathInfo.standardizedPath();
+        return !path.startsWith(".") && !path.contains("/.") && !path.endsWith(".output");
     }
 
     private static boolean matchInOrder(PathInfo pathInfo, String[] searchTerms) {

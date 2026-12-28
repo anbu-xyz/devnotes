@@ -12,6 +12,7 @@
 <head>
     <link rel="stylesheet" type="text/css" href="/css/style.css">
     <link rel="stylesheet" type="text/css" href="/css/directory-listing.css">
+    <link rel="search" type="application/opensearchdescription+xml" title="devnotes" href="/opensearch.xml">
     <link rel="stylesheet" href="/generated/css/font-awesome.min.css">
     <title>${title}</title>
 </head>
@@ -49,6 +50,10 @@
              <i class="fas fa-tools tool-button"></i>
         </a>
     </button>
+    |
+    <form action="/go" method="get" class="awesome-bar-box">
+        <input type="text" name="q" placeholder="Search or command" aria-label="Search or command" autocomplete="off">
+    </form>
 </div>
 
 <ul class="directory-list">

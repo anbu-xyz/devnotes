@@ -76,6 +76,15 @@ class SearchLocationExecutorSpec extends Specification {
         results.results()[0].fileName() == "docs/TEST-FILE.md"
     }
 
+    def "finds files of any type, but not hidden ones or cached output"() {
+        given:
+        ["a/pic.png", "a/pic.excalidraw", ".git/pic", "a/.pic", "a/pic.1234.output"].each { createFile(it) }
+
+        expect:
+        new SearchLocationExecutor(tempDir, "pic").getResult().results()*.fileName().sort() ==
+                ["a/pic.excalidraw", "a/pic.png"]
+    }
+
     private Path createFile(String path) {
         def file = tempDir.resolve(path)
         Files.createDirectories(file.parent)

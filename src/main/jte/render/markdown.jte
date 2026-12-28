@@ -10,6 +10,7 @@
         <link rel="stylesheet" href="/generated/css/font-awesome.min.css">
         <link rel="stylesheet" href="/generated/css/prism-tomorrow.min.css">
         <link rel="stylesheet" type="text/css" href="/css/style.css">
+        <link rel="search" type="application/opensearchdescription+xml" title="devnotes" href="/opensearch.xml">
         <style>
             [x-cloak] {
                 display: none !important;

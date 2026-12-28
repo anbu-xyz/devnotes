@@ -33,6 +33,8 @@ documentation, and other dynamic features.
 * **Mermaid Playground** at `/mermaid-playground` - interactive split-pane editor with live Mermaid diagram preview
 * **Excalidraw** drawings embedded in pages, with a playground at `/excalidraw-playground`
 * Spaced-repetition flash cards for active recall of notes
+* **Awesome bar** - a box on the folder page, also usable as a browser search engine, that searches your notes or runs a
+  command; see [Awesome bar](#awesome-bar)
 * **Currency-symbol column conversion** in data blocks - columns named `$...`, `£...`, or `€...` automatically convert cell
   values to USD / GBP / EUR using configured exchange rates
 * **Exchange Rate Manager** at `/tools/exchange-rates` - add, delete, and bulk-import currency-pair rates (via CSV
@@ -1356,6 +1358,24 @@ always scans the full `docsDirectory`.
 - Orphaned image paths are sorted alphabetically (relative to `docsDirectory`).
 - Broken links are sorted by markdown filename, then by image link.
 - Each broken-link row links directly to the markdown file so you can open and fix it.
+
+## Awesome bar
+
+Type into the box on the folder page's toolbar, or into your browser's address bar once it is set up:
+
+| You type              | What happens                                  |
+|-----------------------|-----------------------------------------------|
+| `instrument`          | Searches inside your pages                    |
+| `search instrument`   | The same (`s` for short)                      |
+| `locate instrument`   | Finds files of any type by name or path (`l`) |
+| `todo call the bank`  | Adds to the fleeting todo list (`t`)          |
+| `open release notes`  | Opens a page by name (`o`)                    |
+| `g java records`      | Searches Google                               |
+| `?todo list`          | Searches for text that starts with a keyword  |
+| `help`                | Shows the commands                            |
+
+**Tools → Awesome Bar** changes the keywords, adds web commands such as `g` for other sites, and explains browser setup.
+The search address is `https://localhost:8443/go?q=%s`.
 
 ## Building and Running
 

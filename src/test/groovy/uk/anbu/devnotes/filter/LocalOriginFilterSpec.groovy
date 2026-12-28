@@ -50,6 +50,8 @@ class LocalOriginFilterSpec extends Specification {
         "POST" | "/groovyToText"        | navigation("cross-site")
         "GET"  | "/markdown"            | ["Host": "localhost:8443", "Sec-Fetch-Site": "cross-site", "Sec-Fetch-Mode": "no-cors"]
         "GET"  | "/awesome-bar/command" | navigation("cross-site")
+        "GET"  | "/go"                  | navigation("cross-site")
+        "GET"  | "/go"                  | navigation("same-site")
         "GET"  | "/markdown"            | navigation("same-site") + ["Sec-Fetch-Dest": "iframe"]
     }
 }

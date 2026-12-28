@@ -58,7 +58,7 @@
         <a href="/awesome-bar" class="tool-card">
             <i class="fas fa-bolt"></i>
             <span class="tool-name">Awesome Bar</span>
-            <span class="tool-description">Add todos and search</span>
+            <span class="tool-description">Commands and browser search</span>
         </a>
         <a href="/pomodoro" class="tool-card">
             <i class="fas fa-clock"></i>
