@@ -1,5 +1,6 @@
 package uk.anbu.devnotes.markdown.code;
 
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import com.jayway.jsonpath.JsonPath;
@@ -13,6 +14,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.commonmark.node.HtmlBlock;
 import org.commonmark.node.Node;
 import uk.anbu.devnotes.markdown.code.restblock.RestCodeblockConfig;
+import uk.anbu.devnotes.markdown.code.restblock.RestResult;
 import uk.anbu.devnotes.types.MarkdownFile;
 import uk.anbu.devnotes.util.FileBasedCache;
 
@@ -31,6 +33,8 @@ import java.nio.file.Path;
 import java.security.cert.X509Certificate;
 import java.text.DecimalFormat;
 import java.time.Duration;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -48,6 +52,8 @@ public class RestBlockTranslator {
             .build();
 
     private static final ObjectMapper JSON_MAPPER = new ObjectMapper();
+    private static final ObjectMapper CACHE_MAPPER = new ObjectMapper()
+            .enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS);
     private static final ObjectMapper YAML_MAPPER = new ObjectMapper(new YAMLFactory());
 
     // -------------------------------------------------------------------------
@@ -68,50 +74,64 @@ public class RestBlockTranslator {
         }
 
         var checksum = config.checksum();
-
-        var cached = readCached(markdownFile, checksum);
-        if (cached.isPresent()) {
-            return cached;
+        var saved = savedResult(markdownFile, checksum);
+        if (saved.isPresent()) {
+            return Optional.of(render(saved.get().rows(), config, checksum));
         }
 
+        RestResult result;
+        try {
+            result = fetch(config);
+        } catch (RestBlockException e) {
+            return Optional.of(errorBlock(e.getMessage()));
+        }
+
+        var node = render(result.rows(), config, checksum);
+        // a result that cannot be shown is not saved, so it is requested again next time
+        if (!isError(node)) {
+            save(result, markdownFile, checksum);
+        }
+        return Optional.of(node);
+    }
+
+    /** Sends the block's request. The exception's message is fit to show on the page. */
+    public RestResult fetch(RestCodeblockConfig config) {
         String responseBody;
         try {
             responseBody = executeHttpRequest(config);
-        } catch (RestBlockHttpException e) {
+        } catch (RestBlockException e) {
             log.warn("REST block HTTP error: {}", e.getMessage());
-            return Optional.of(errorBlock(e.getMessage()));
+            throw e;
         } catch (Exception e) {
             log.error("REST block network error", e);
-            return Optional.of(errorBlock("Network error: " + e.getMessage()));
+            throw new RestBlockException("Network error: " + e.getMessage());
         }
 
-        Object extracted;
         try {
-            extracted = extractWithJsonPath(responseBody, config.getJsonpath());
+            var rows = normalizeToRows(extractWithJsonPath(responseBody, config.getJsonpath()));
+            return new RestResult(rows, Instant.now().truncatedTo(ChronoUnit.SECONDS).toString());
         } catch (Exception e) {
             log.warn("REST block JSONPath error: {}", e.getMessage());
-            return Optional.of(errorBlock("JSONPath error: " + e.getMessage()));
+            throw new RestBlockException("JSONPath error: " + e.getMessage());
         }
+    }
 
-        var rows = normalizeToRows(extracted);
-
-        Node result;
+    private HtmlBlock render(List<Map<String, Object>> rows, RestCodeblockConfig config, String checksum) {
         if (config.getOutput() != null
                 && config.getOutput().getTemplate() != null
                 && "jte".equalsIgnoreCase(config.getOutput().getTemplateType())) {
             try {
-                result = buildFromTemplate(rows, config);
+                return buildFromTemplate(rows, config);
             } catch (Exception e) {
-                // returned without caching, so it is rendered again next time
                 log.error("Error rendering rest block template", e);
-                return Optional.of(errorBlock("Error rendering template: " + e.getMessage()));
+                return errorBlock("Error rendering template: " + e.getMessage());
             }
-        } else {
-            result = buildHtmlTable(rows, config, checksum);
         }
+        return buildHtmlTable(rows, config, checksum);
+    }
 
-        saveToCache(result, markdownFile, checksum);
-        return Optional.of(result);
+    private static boolean isError(HtmlBlock node) {
+        return node.getLiteral().startsWith("<div class=\"rest-block-error\"");
     }
 
     // -------------------------------------------------------------------------
@@ -152,7 +172,7 @@ public class RestBlockTranslator {
             var snippet = response.body() != null && response.body().length() > 200
                     ? response.body().substring(0, 200) + "..."
                     : response.body();
-            throw new RestBlockHttpException("HTTP " + response.statusCode() + ": " + snippet);
+            throw new RestBlockException("HTTP " + response.statusCode() + ": " + snippet);
         }
 
         return response.body();
@@ -254,7 +274,7 @@ public class RestBlockTranslator {
     // HTML rendering
     // -------------------------------------------------------------------------
 
-    private Node buildHtmlTable(List<Map<String, Object>> rows,
+    private HtmlBlock buildHtmlTable(List<Map<String, Object>> rows,
                                 RestCodeblockConfig config,
                                 String checksum) {
         if (rows.isEmpty()) {
@@ -406,7 +426,7 @@ public class RestBlockTranslator {
     // JTE template rendering
     // -------------------------------------------------------------------------
 
-    private Node buildFromTemplate(List<Map<String, Object>> rows, RestCodeblockConfig config)
+    private HtmlBlock buildFromTemplate(List<Map<String, Object>> rows, RestCodeblockConfig config)
             throws IOException {
         var tempDir = Files.createTempDirectory("jte-rest-templates");
         var codeResolver = new DirectoryCodeResolver(tempDir);
@@ -431,32 +451,30 @@ public class RestBlockTranslator {
     // Caching
     // -------------------------------------------------------------------------
 
-    private Optional<Node> readCached(MarkdownFile markdownFile, String checksum) {
+    /** The rows saved for this request, if it has been made before. */
+    public Optional<RestResult> savedResult(MarkdownFile markdownFile, String checksum) {
         if (markdownFile == null) {
             return Optional.empty();
         }
-        try {
-            var outputFile = cacheFilePath(markdownFile, checksum);
-            if (outputFile.toFile().exists()) {
-                // an unreadable file throws, and the request is made again
-                var cached = Files.readString(outputFile);
-                var html = new HtmlBlock();
-                html.setLiteral(cached);
-                return Optional.of(html);
-            }
-        } catch (Exception e) {
-            log.error("Error checking rest block cache", e);
+        var file = cacheFilePath(markdownFile, checksum);
+        if (!Files.exists(file)) {
+            return Optional.empty();
         }
-        return Optional.empty();
+        try {
+            return Optional.of(CACHE_MAPPER.readValue(Files.readString(file), RestResult.class));
+        } catch (Exception e) {
+            // the request is made again
+            log.error("Error reading rest block cache {}", file, e);
+            return Optional.empty();
+        }
     }
 
-    private void saveToCache(Node node, MarkdownFile markdownFile, String checksum) {
-        if (node == null || markdownFile == null || !(node instanceof HtmlBlock hb)) {
+    private void save(RestResult result, MarkdownFile markdownFile, String checksum) {
+        if (markdownFile == null) {
             return;
         }
         try {
-            var outputFile = cacheFilePath(markdownFile, checksum);
-            FileBasedCache.saveOutput(outputFile, hb.getLiteral());
+            FileBasedCache.saveOutput(cacheFilePath(markdownFile, checksum), CACHE_MAPPER.writeValueAsString(result));
         } catch (Exception e) {
             log.error("Error saving rest block cache", e);
         }
@@ -464,7 +482,7 @@ public class RestBlockTranslator {
 
     public Path cacheFilePath(MarkdownFile markdownFile, String checksum) {
         var fileNameNoExt = markdownFile.fileName().replaceFirst("[.][^.]+$", "");
-        var generatedFileName = fileNameNoExt + "." + checksum + ".output";
+        var generatedFileName = fileNameNoExt + "." + checksum + ".rest.output";
         return markdownFile.fullPath().getParent().resolve(generatedFileName);
     }
 
@@ -488,8 +506,8 @@ public class RestBlockTranslator {
     // Exception
     // -------------------------------------------------------------------------
 
-    static class RestBlockHttpException extends RuntimeException {
-        RestBlockHttpException(String message) {
+    public static class RestBlockException extends RuntimeException {
+        RestBlockException(String message) {
             super(message);
         }
     }

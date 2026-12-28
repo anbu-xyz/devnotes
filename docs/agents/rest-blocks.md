@@ -32,7 +32,7 @@ normalises the result to `List<Map<String,Object>>`, then builds a j2html table
 (`div.rest-block > table.rest-block-table`).  Cell values that are JSON objects or arrays are
 rendered as nested `table.rest-block-nested-table` elements rather than raw JSON strings.
 
-**Caching**: Results are cached to `<mdFileNoExt>.<checksum>.output` next to the markdown file.
+**Caching**: Results are cached to `<mdFileNoExt>.<checksum>.rest.output` (JSON: rows and `fetchedAt`; the HTML or template is applied on each view) next to the markdown file.
 The checksum is a SHA-256 hash of the serialised `RestCodeblockConfig`.  The cache is read on
 every page render and bypassed only on an explicit Refresh action.
 
