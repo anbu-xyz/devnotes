@@ -95,9 +95,9 @@ The `created` date of the edited item is always preserved unchanged.
 
 | File | Role |
 |---|---|
-| `markdown/code/todo/TodoConfig.java` | Jackson POJO: top-level config, `ThresholdConfig` (age `ThresholdValues` + due-in `DueInThresholdValues`), `TodoItem`, `TodoStatus` enum (`not-started` / `in-progress` / `completed`) |
+| `mdtransform/block/TodoConfig.java` | Jackson POJO: top-level config, `ThresholdConfig` (age `ThresholdValues` + due-in `DueInThresholdValues`), `TodoItem`, `TodoStatus` enum (`not-started` / `in-progress` / `completed`) |
 | `service/TodoService.java` | Reads and writes todo blocks for the page buttons and the [todo API](todo-api.md) |
-| `markdown/code/TodoBlockTranslator.java` | Translates YAML fence → `HtmlBlock`; `computeRowClass`, `computeOpenDays`, `computeDueIn`, `renderDescriptionMarkdown`, `statusLabel`, `nextStatusLabel`, `makeFilterLabel`, `toItemJson`; advance btn on left, edit btn on right; renders `+ Add` button in filter bar |
+| `mdtransform/block/TodoBlockTranslator.java` | Translates YAML fence → `HtmlBlock`; `computeRowClass`, `computeOpenDays`, `computeDueIn`, `renderDescriptionMarkdown`, `statusLabel`, `nextStatusLabel`, `makeFilterLabel`, `toItemJson`; advance btn on left, edit btn on right; renders `+ Add` button in filter bar |
 | `controller/TodoStatusController.java` | `POST /todo/advance-status` - status cycle; `POST /todo/save-filters` - persist filter state; `POST /todo/add-item` - prepend new item, set `created=today`, persist, return widget HTML; `POST /todo/edit-item` - update item in-place, preserve `created`, persist, return widget HTML |
 | `markdown/TodoCreatedDateFiller.java` | Scans all `` ```todo `` fences in a markdown string; injects `created: <today>` into every item that lacks a `created:` field; called by `MarkdownController.saveMarkdown` |
 | `static/css/style.css` | `.todo-widget`, `.todo-filters`, `.todo-filter-label`, `.todo-add-btn`, `.todo-block`, `.todo-green/amber/red/overdue`, `.todo-completed`, `.todo-status-badge`, `.todo-status-not-started/in-progress/completed`, `.todo-item-header`, `.todo-next-state-btn`, `.todo-edit-btn`, `.todo-error`; `dialog#todo-item-dialog` and `.todo-add-dialog-*` classes |

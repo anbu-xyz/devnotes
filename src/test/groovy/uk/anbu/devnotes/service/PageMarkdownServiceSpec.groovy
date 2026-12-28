@@ -27,6 +27,7 @@ class PageMarkdownServiceSpec extends Specification {
     ConfigService config = Stub(ConfigService) {
         getDocsDirectory() >> { docs.toString() }
         getSqlMaxRows() >> 500
+        getDataSourceConfig("nowhere") >> null
         getDataSourceConfig("pets") >> {
             new ConfigService.DataSourceConfig("pets",
                     "jdbc:h2:mem:markdown;INIT=CREATE TABLE IF NOT EXISTS pet(name VARCHAR)\\;" +
@@ -175,5 +176,157 @@ class PageMarkdownServiceSpec extends Specification {
 
         then:
         markdown.contains("**pet**\n\n| Column | DB type |\n| --- | --- |\n| name | VARCHAR |")
+    }
+
+    def "a data block that cannot give rows says why: #source"() {
+        expect:
+        render(fence("data", source), MISSING).contains(expected)
+
+        where:
+        source                                                        || expected
+        "source: [unclosed"                                           || "The block cannot be read"
+        "query: SELECT 1"                                             || "needs both a source and a query"
+        "source: nowhere\nquery: SELECT 1"                            || "Datasource not configured: nowhere"
+        "source: pets\nquery: SELECT name FROM pet WHERE name = :who" || "No value for: who"
+    }
+
+    def "shows the description, the values used and how many rows there are"() {
+        given:
+        def page = fence("data", "source: pets\ndescription: Numbers\n" +
+                "query: SELECT x FROM SYSTEM_RANGE(1, :top)\nparameters:\n  top:\n    value: 150\n    type: integer")
+
+        when:
+        def markdown = render(page, ALL)
+
+        then:
+        markdown.contains("Numbers")
+        markdown.contains("Parameters: top = 150")
+        markdown.contains("150 rows, showing the first 100.")
+        !markdown.contains("| 101 |")
+    }
+
+    def "a REST block that cannot be used says so without quoting it: #source"() {
+        when:
+        def markdown = render(fence("rest", source), ALL)
+
+        then:
+        markdown.contains(expected)
+        !markdown.contains("secret")
+
+        where:
+        source                     || expected
+        "headers: [secret"         || "A REST block that cannot be read"
+        "method: GET"              || "A REST block with no url"
+        "url: ' '\nbody: secret"   || "A REST block with no url"
+    }
+
+    def "shows the chosen columns, nested values and nulls of a REST result, and keeps it when a refresh fails"() {
+        given:
+        server.stubFor(get(urlEqualTo("/nested")).willReturn(okJson('[{"a":{"b":1},"c":[2],"d":null,"e":"no"}]')))
+        def page = fence("rest", "url: ${server.baseUrl()}/nested\noptions:\n  columns: [a, c, d]")
+
+        expect:
+        render(page, MISSING).contains('| {"b":1} | [2] | (null) |')
+
+        when:
+        server.stubFor(get(urlEqualTo("/nested")).willReturn(serverError()))
+        def markdown = render(page, ALL)
+
+        then:
+        markdown.contains("HTTP 500")
+        markdown.contains("(null)")
+    }
+
+    def "an empty REST result has no table"() {
+        given:
+        server.stubFor(get(urlEqualTo("/none")).willReturn(okJson("[]")))
+
+        expect:
+        render(fence("rest", "url: ${server.baseUrl()}/none"), MISSING).contains("0 rows.")
+    }
+
+    def "saved script output of type #type becomes #expected"() {
+        given:
+        def script = "output: ${type}\n---\nx\n"
+        def cache = FileBasedCache.generateCacheFileName(new MarkdownFile(docs, "p.md"), script)
+        Files.writeString(Path.of(cache), output)
+
+        expect:
+        render(fence("groovy-exec", script.stripTrailing())).contains(expected)
+
+        where:
+        type                    | output      || expected
+        "text"                  | "a < b"     || "```text\na < b\n```"
+        "csv-table"             | "1,2\n3"    || "| Column 1 | Column 2 |\n| --- | --- |\n| 1 | 2 |\n| 3 |"
+        "csv-table-with-header" | "a,b\n1,2"  || "| a | b |\n| --- | --- |\n| 1 | 2 |"
+        "csv-table"             | ""          || "No output."
+    }
+
+    def "a script that does not save its output says so"() {
+        expect:
+        render(fence("groovy-exec", "cache-enabled: false\n---\nx")).contains("output is not saved")
+    }
+
+    def "blocks that cannot be read keep their source: #type #source"() {
+        expect:
+        render(fence(type, source)).contains(fence(type, source).stripTrailing())
+
+        where:
+        type                | source
+        "todo"              | "items: [unclosed"
+        "parameter"         | "[unclosed"
+        "parameter"         | "{}"
+        "database-metadata" | "columns: [unclosed"
+        "excalidraw"        | "not a drawing"
+    }
+
+    def "shows an empty task list, task dates and descriptions"() {
+        expect:
+        render(fence("todo", "items: []")).contains("No tasks.")
+        render(fence("todo", "items:\n  - summary: Ship\n    created: 2026-01-02\n    due: 2026-02-03\n" +
+                "    description: |\n      one\n\n      two\n  - summary: Rest"))
+                .contains("- [ ] Ship (created 2026-01-02, due 2026-02-03)\n  one\n\n  two\n- [ ] Rest")
+    }
+
+    def "shows a drawing from a file, and says when it cannot be read"() {
+        given:
+        Files.writeString(docs.resolve("d.excalidraw"),
+                '{"elements":[{"type":"rectangle"},{"type":"text","text":"gone","isDeleted":true}]}')
+
+        expect:
+        render(fence("excalidraw", "d.excalidraw")).contains("Excalidraw drawing d.excalidraw, with no text labels.")
+        render(fence("excalidraw", "missing.excalidraw")).contains("missing.excalidraw could not be read")
+        render(fence("excalidraw", "../out.excalidraw")).contains("could not be read")
+    }
+
+    def "shows a view's indexes, keys, values and constraints"() {
+        when:
+        def markdown = render(fence("database-metadata", """\
+table:
+  name: orders
+  type: view
+  datasource: pets
+  description: All orders
+primary-key: [id]
+indexes:
+  - name: by_day
+    columns: [day]
+foreign-keys:
+  - columns: [shop, day]
+    references:
+      table: days
+      columns: [shop, day]
+columns:
+  id:
+    db-type: INT
+    nullable: false
+    values:
+      "1": first"""))
+
+        then:
+        markdown.contains("**orders** (view), datasource pets: All orders")
+        markdown.contains("| id | INT | 1 = first | PK, NOT NULL |")
+        markdown.contains("Indexes: ")
+        markdown.contains("Foreign keys: ")
     }
 }

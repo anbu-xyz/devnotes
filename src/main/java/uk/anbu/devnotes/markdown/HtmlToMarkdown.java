@@ -50,7 +50,7 @@ public final class HtmlToMarkdown {
             case "img" -> "![" + element.attr("alt") + "](" + element.attr("src") + ")";
             case "ul", "ol" -> block(list(element));
             case "table" -> block(table(element));
-            case "blockquote" -> block(children(element).strip().replaceAll("(?m)^", "> "));
+            case "blockquote" -> block(children(element).strip().replaceAll("\n(\\s*\n)+", "\n\n").replaceAll("(?m)^", "> "));
             default -> BLOCKS.contains(name) ? block(children(element).strip()) : children(element);
         };
     }

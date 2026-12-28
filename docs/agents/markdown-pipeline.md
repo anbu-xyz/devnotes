@@ -3,8 +3,8 @@
 ## Markdown Processing Pipeline
 
 1. Raw markdown text is parsed by **commonmark-java**.
-2. A series of AST visitors (`NodeVisitor`) walk the tree and replace recognised code fences with
-   rendered HTML (`HtmlBlock` nodes):
+2. `BlockTransform` passes each recognised code fence to its `BlockHandler`, which adds the rendered
+   HTML next to it; the source stays, renamed `hidden-<type>`:
    - `` ```groovy-exec `` (YAML config header + `---` separator) → `CodeBlockTransformer` → `GroovyRenderer`
    - `` ```data `` → `DataBlockTranslator` (YAML config → named-parameter JDBC query → HTML table or jte template)
    - `` ```mermaid `` → `MermaidBlockTranslator`
@@ -21,6 +21,25 @@
    - `[-v-]` / `[-x-]` / `[-w-]` / `[-s-]` / `[-a-]` → `SymbolTransformer` → plain `Text` replacement
    - `[[page]]` → `WikiLinkTransformer` → commonmark `Link` (runs after the other inline transformers)
 4. The modified AST is rendered back to HTML and injected into the jte page template.
+
+## The `mdtransform` package
+
+`uk.anbu.devnotes.mdtransform` holds the handler interfaces, both transforms and the handlers that
+need only the page or the docs folder. `ArchitectureSpec` (ArchUnit) keeps it free of other
+application code, Spring and `java.sql`; anything a handler needs from the application is passed in.
+
+- `BlockHandler` (browser) extends `MarkdownHandler` (Markdown view). Handlers that run things or
+  need services are in the application: `CodeBlockTransformer` for HTML, `PageMarkdownService` for Markdown.
+- To add a block: implement `BlockHandler`, then list it in `CodeBlockTransformer` and
+  `PageMarkdownService`. Without `markdown()` the Markdown view shows the block's source.
+- `RenderSnapshotSpec` compares the HTML of sample pages with what was recorded. After an intended
+  change, run it with `-Dsnapshots.update=true` and review the diff.
+
+## Markdown view (`MarkdownTransform`)
+
+Plain Markdown for agents (see `data-api.md`). Only fences with a handler and the `[red]`, symbol and
+`[[link]]` tags are replaced, by source position; all other text, code and typed HTML are kept.
+Generated text is not processed again. `[groovy]` stays as written.
 
 ## Inline Groovy Expressions (`GroovyInlineTransformer`)
 
@@ -64,9 +83,9 @@ appear inside any `Text` node and follows the same pattern as `GroovyInlineTrans
 
 | File | Role |
 |---|---|
-| `markdown/red/RedTextTransformer.java` | Walks `Text` nodes; splits on `[red]` / `[/red]`; inserts `RedTextNode` siblings |
-| `markdown/red/RedTextNode.java` | `CustomNode` subclass holding the literal string |
-| `markdown/red/RedTextNodeRenderer.java` | `NodeRenderer` that emits `<span class="color-red">` |
+| `mdtransform/tag/RedTextTransformer.java` | Walks `Text` nodes; splits on `[red]` / `[/red]`; inserts `RedTextNode` siblings |
+| `mdtransform/tag/RedTextNode.java` | `CustomNode` subclass holding the literal string |
+| `mdtransform/tag/RedTextNodeRenderer.java` | `NodeRenderer` that emits `<span class="color-red">` |
 
 ## Internal Links (`WikiLinkTransformer`)
 
@@ -91,8 +110,8 @@ case. `[[Page|shown text]]` sets the link text (write `\|` inside a table).
 
 | File | Role |
 |---|---|
-| `markdown/link/WikiLinkTransformer.java` | Splits `Text` nodes on `[[...]]` and inserts `Link` nodes |
-| `markdown/link/WikiPageIndex.java` | Finds the page a name refers to |
+| `mdtransform/tag/WikiLinkTransformer.java` | Splits `Text` nodes on `[[...]]` and inserts `Link` nodes |
+| `mdtransform/tag/WikiPageIndex.java` | Finds the page a name refers to |
 
 ## Symbol Shortcuts (`SymbolTransformer`)
 
@@ -123,4 +142,4 @@ Unicode symbols in every `Text` node of the AST.  It is invoked directly (not vi
 
 | File | Role |
 |---|---|
-| `markdown/check/SymbolTransformer.java` | Walks all `Text` nodes recursively; replaces all matching tokens; does not use `CustomNode` |
+| `mdtransform/tag/SymbolTransformer.java` | Walks all `Text` nodes recursively; replaces all matching tokens; does not use `CustomNode` |

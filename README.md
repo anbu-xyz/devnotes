@@ -779,6 +779,20 @@ with `datasource.yaml` - without it the passphrase alone is not enough to decryp
 > immediate migration. They will be encrypted the first time you activate a
 > passphrase.
 
+#### Reading a page as Markdown
+
+An agent can read an opted-in page (`agent: true`) as plain Markdown, with its data as tables and no
+HTML:
+
+```
+GET  /api/v1/data-pages/markdown?path=trades/open.md
+POST /api/v1/data-pages/markdown   {"path": "trades/open.md", "refresh": "missing"}
+```
+
+`GET` runs nothing and shows saved results with when they were fetched. `POST` first runs `data`
+queries on read-only datasources and `GET` REST calls, either those without saved results
+(`missing`) or all of them (`all`). Groovy scripts are never run; their saved output is shown.
+
 ### Database Metadata blocks
 
 Database metadata blocks document a single database table - its columns, types, descriptions and
@@ -1058,7 +1072,7 @@ indexed rows.
 
 #### Caching and the context menu
 
-Results are cached to `<mdFileNoExt>.<checksum>.output` alongside the Markdown file, in the
+The rows returned are cached to `<mdFileNoExt>.<checksum>.rest.output` alongside the Markdown file, in the
 same way as data blocks. The cache key is a SHA-256 hash of the complete YAML configuration.
 
 Every rendered REST block has a **⋮** button in the top-right corner:

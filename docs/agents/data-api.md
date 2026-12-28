@@ -18,6 +18,8 @@ is part of the block id. A block without a name, or repeating one, is `block-N` 
 | `POST /api/v1/data-pages` | `{path, title, description, tags, blocks}` creates an opted-in page |
 | `POST /api/v1/data-pages/blocks` | `{path, block: {name, datasource, query, parameters, heading, description}}` appends a block, returns its rows |
 | `PATCH /api/v1/data-pages/blocks` | `{path, block, description, datasource, query, parameters}` changes a block |
+| `GET /api/v1/data-pages/markdown?path=` | The page as plain Markdown with saved results; runs nothing |
+| `POST /api/v1/data-pages/markdown` | `{path, refresh: "missing"\|"all"}` runs queries and GET calls first |
 | `POST /api/v1/data-pages/results` | `{path, block, parameters, refresh}` → columns, rows, display, fetchedAt, truncated |
 
 `rows` holds values, with currency columns converted; `display` holds the text the page shows.
@@ -40,6 +42,24 @@ Errors are `{"error": ...}`: `400` unknown, missing or ill-typed parameter; `404
 - Queries run in a read-only transaction where the driver allows, which is always rolled back. This
   does not undo DDL, or anything a driver commits itself: use a read-only database user.
 
+## The Markdown view
+
+`text/markdown`, for reading a whole page at once. Errors are JSON as above.
+
+| Block or tag | Becomes |
+|---|---|
+| `data` | name, datasource, query, parameters, saved rows (first 100) and when they were fetched |
+| `rest` | method, url and saved rows; headers and body are left out |
+| `groovy-exec` | saved output, HTML converted to Markdown |
+| `todo`, `parameter`, `database-metadata` | checklist and tables |
+| `excalidraw` | the drawing's text labels |
+| `[red]`, symbols, `[[page]]` | bold, the symbol, an ordinary link |
+| Mermaid, PlantUML, `[groovy]`, other code | as written |
+
+`GET` runs nothing. `POST` runs `data` queries on read-only datasources only and `GET` REST calls
+only; it never runs scripts. A block that was not run says why. A REST `GET` may still change
+something on the far side. `/page` above returns the source as written, headers of `rest` blocks included.
+
 ## Cached rows
 
 Every `data` block, on the page or through the API, caches only its rows, in
@@ -56,6 +76,7 @@ ignored.
 |---|---|
 | `controller/DataPageApiController` | Endpoints |
 | `service/DataPageService` | Opt-in check, description, validation, results |
+| `service/PageMarkdownService` | The Markdown view |
 | `service/DataPageAuthoringService` | Creating pages and adding or changing blocks |
 | `markdown/code/datablock/SelectQuery` | The single-select check |
 | `markdown/code/datablock/DataBlocks` | Finds a page's blocks and their shared parameters (also used by refresh, edit, export) |

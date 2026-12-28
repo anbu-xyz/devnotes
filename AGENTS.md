@@ -75,15 +75,14 @@ src/
     java/uk/anbu/devnotes/
       controller/          # Spring MVC controllers (one per feature area)
       markdown/            # Markdown AST visitors / transformers
-        code/              # Code-block translators (Groovy, data, Mermaid, parameter, database-metadata, todo, rest)
-          datablock/       # YamlCodeblockConfig POJO + ParameterRegistry
+        code/              # Code-block translators (Groovy, data, Mermaid, parameter, database-metadata, rest)
+          datablock/       # YamlCodeblockConfig POJO, parameters, saved results
           databasemetadata/ # DatabaseMetadataConfig POJO
-          todo/            # TodoConfig POJO
           restblock/       # RestCodeblockConfig POJO
         groovy/            # Inline [groovy]...[/groovy] transformer + custom AST node + renderer
-        red/               # Inline [red]...[/red] transformer + custom AST node + renderer
-        image/             # Local-image path rewriting
-        link/              # Link transformers
+      mdtransform/         # Page transforms (HTML and Markdown); no app, Spring or java.sql imports (ArchUnit)
+        block/             # Handlers: parameter, mermaid, excalidraw, todo
+        tag/               # [red], symbols, [[links]], local links and images
       module/              # Business-logic modules (search, Groovy renderer ...)
       service/             # Spring services (config, git, pomodoro, scheduler, datasource, encryption)
                            #   EditLockService.java       - in-memory exclusive edit-lock registry; heartbeat TTL; force release
