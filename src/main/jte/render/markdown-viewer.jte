@@ -15,8 +15,14 @@
     <!-- Note: only the div is used by the htmx to display the editor. Refer to "markdown.jte"
     for the rest of the code -->
     <div id="markdownViewer" x-cloak x-show="!editMode">
+        <%-- a page's own title leads; its tags and description follow it --%>
+        !{var titleEnd = htmlContent.startsWith("<h1") ? htmlContent.indexOf("</h1>") + "</h1>".length() : 0;}
+        $unsafe{htmlContent.substring(0, titleEnd)}
         @if(!frontMatter.isEmpty())
         <div class="fm-metadata">
+            @if(frontMatter.description() != null)
+            <p class="fm-description">${frontMatter.description()}</p>
+            @endif
             @if(frontMatter.tags() != null && !frontMatter.tags().isEmpty())
             <div class="fm-tags">
                 @for(String tag : frontMatter.tags())
@@ -24,12 +30,9 @@
                 @endfor
             </div>
             @endif
-            @if(frontMatter.description() != null)
-            <p class="fm-description">${frontMatter.description()}</p>
-            @endif
         </div>
         @endif
-        $unsafe{htmlContent}
+        $unsafe{htmlContent.substring(titleEnd)}
         @if(cacheFileCount > 0)
         <dialog id="cache-clear-dialog" class="cache-clear-dialog">
             <p class="cache-clear-dialog-message">Clear <strong>${cacheFileCount}</strong> cached output file${cacheFileCount == 1 ? "" : "s"} for this page?</p>
