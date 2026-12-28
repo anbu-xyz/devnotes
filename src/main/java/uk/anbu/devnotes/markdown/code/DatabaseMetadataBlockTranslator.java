@@ -7,9 +7,12 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.commonmark.node.HtmlBlock;
 import uk.anbu.devnotes.markdown.code.databasemetadata.DatabaseMetadataConfig;
+import uk.anbu.devnotes.markdown.code.databasemetadata.SchemaDiff;
 
+import java.util.ArrayList;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import static j2html.TagCreator.*;
 
@@ -49,6 +52,10 @@ public class DatabaseMetadataBlockTranslator {
                 .with(th().withText("Java Type"))
                 .with(th().withText("Description"))
                 .with(th().withText("Values"));
+        var constraints = hasConstraints(config);
+        if (constraints) {
+            headerRow.with(th().withText("Constraints"));
+        }
 
         // Column rows
         ContainerTag<?> tbody = tbody();
@@ -69,6 +76,7 @@ public class DatabaseMetadataBlockTranslator {
                     .with(td().withText(col.getJavaType() != null ? col.getJavaType() : ""))
                     .with(td().withText(col.getDescription() != null ? col.getDescription() : ""))
                     .with(valuesCell)
+                    .condWith(constraints, td().withText(constraintsOf(config, colName)))
             );
         }
 
@@ -79,12 +87,22 @@ public class DatabaseMetadataBlockTranslator {
         // Title bar
         ContainerTag<?> title = div().withClass("db-meta-title")
                 .with(span().withClass("db-meta-table-name").withText("📋 " + tableName))
+                .condWith(table != null && "view".equals(table.getType()),
+                        span().withClass("db-meta-table-desc").withText(" (view)"))
                 .condWith(!tableDesc.isEmpty(),
                         span().withClass("db-meta-table-desc").withText(" · " + tableDesc));
 
         ContainerTag<?> wrapper = div().withClass("database-metadata-block")
                 .with(title)
                 .with(tableEl);
+        if (!config.getIndexes().isEmpty()) {
+            wrapper.with(div().withClass("db-meta-indexes").withText("Indexes: "
+                    + config.getIndexes().stream().map(SchemaDiff::describe).collect(Collectors.joining(", "))));
+        }
+        if (config.getForeignKeys().stream().anyMatch(k -> k.getColumns().size() > 1)) {
+            wrapper.with(div().withClass("db-meta-indexes").withText("Foreign keys: "
+                    + config.getForeignKeys().stream().map(SchemaDiff::describe).collect(Collectors.joining(", "))));
+        }
 
         // Optional "Check against DB" form
         if (datasource != null && !datasource.isBlank()) {
@@ -105,6 +123,31 @@ public class DatabaseMetadataBlockTranslator {
         HtmlBlock block = new HtmlBlock();
         block.setLiteral(wrapper.render());
         return block;
+    }
+
+    private static boolean hasConstraints(DatabaseMetadataConfig config) {
+        return !config.getPrimaryKey().isEmpty() || !config.getForeignKeys().isEmpty()
+                || config.getColumns().values().stream()
+                .anyMatch(c -> c.getNullable() != null || c.getDefaultValue() != null);
+    }
+
+    private static String constraintsOf(DatabaseMetadataConfig config, String column) {
+        var result = new ArrayList<String>();
+        if (config.getPrimaryKey().stream().anyMatch(column::equalsIgnoreCase)) {
+            result.add("PK");
+        }
+        var details = config.getColumns().get(column);
+        if (Boolean.FALSE.equals(details.getNullable())) {
+            result.add("NOT NULL");
+        }
+        // composite keys are listed below the table
+        config.getForeignKeys().stream()
+                .filter(k -> k.getColumns().size() == 1 && k.getColumns().getFirst().equalsIgnoreCase(column))
+                .forEach(k -> result.add("FK " + SchemaDiff.describe(k).substring(column.length()).strip()));
+        if (details.getDefaultValue() != null) {
+            result.add("default " + details.getDefaultValue());
+        }
+        return String.join(", ", result);
     }
 
     private ContainerTag<?> buildValuesCell(DatabaseMetadataConfig.ColumnConfig col) {

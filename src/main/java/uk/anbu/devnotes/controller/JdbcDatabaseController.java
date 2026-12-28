@@ -1,10 +1,6 @@
 package uk.anbu.devnotes.controller;
 
 import uk.anbu.devnotes.util.DocsPaths;
-import com.fasterxml.jackson.annotation.JsonInclude;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
-import com.fasterxml.jackson.dataformat.yaml.YAMLGenerator;
 import gg.jte.TemplateEngine;
 import gg.jte.TemplateOutput;
 import gg.jte.output.StringOutput;
@@ -14,16 +10,20 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import uk.anbu.devnotes.markdown.code.databasemetadata.DatabaseMetadataConfig;
+import uk.anbu.devnotes.markdown.code.databasemetadata.SchemaBlocks;
+import uk.anbu.devnotes.markdown.code.databasemetadata.SchemaReader;
+import uk.anbu.devnotes.service.SchemaPageService;
+import java.sql.SQLException;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import uk.anbu.devnotes.service.ConfigService;
 import uk.anbu.devnotes.service.DatasourceConnections;
-import uk.anbu.devnotes.util.JdbcTypeMapper;
 
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.StandardOpenOption;
-import java.sql.*;
-import java.util.*;
 
 @RestController
 @RequiredArgsConstructor
@@ -47,7 +47,7 @@ public class JdbcDatabaseController {
     public ResponseEntity<String> fetchDatabaseMetadata(
             @RequestParam String configName,
             @RequestParam String targetName,
-            @RequestParam(required = false) String schemaPattern,
+            @RequestParam(required = false) String schema,
             @RequestParam(required = false) String tablePattern) {
 
         ConfigService.DataSourceConfig config = configService.getDataSourceConfig(configName);
@@ -56,8 +56,7 @@ public class JdbcDatabaseController {
         }
 
         try {
-            Map<String, DatabaseMetadataConfig> tables =
-                    fetchMetadata(config, configName, schemaPattern, tablePattern);
+            var tables = fetchMetadata(config, configName, schema, tablePattern);
             String filePath = saveAllTablesAsMarkdownFile(tables, targetName);
 
             return ResponseEntity.status(HttpStatus.FOUND)
@@ -69,101 +68,17 @@ public class JdbcDatabaseController {
         }
     }
 
-    private Map<String, DatabaseMetadataConfig> fetchMetadata(
+    private List<DatabaseMetadataConfig> fetchMetadata(
             ConfigService.DataSourceConfig dbConfig,
             String configName,
-            String schemaPattern,
+            String schema,
             String tablePattern) throws SQLException {
 
-        var effectiveTablePattern = tablePattern != null && !tablePattern.isBlank() ? tablePattern : "%";
-
-        return DatasourceConnections.run(dbConfig, false, conn -> {
-            var dbMetaData    = conn.getMetaData();
-            var dbProductName = dbMetaData.getDatabaseProductName();
-            var typeFieldName = JdbcTypeMapper.resolveTypeFieldName(dbProductName);
-            return fetchAllTables(dbMetaData, configName, schemaPattern, effectiveTablePattern,
-                dbProductName, typeFieldName);
-        });
+        return DatasourceConnections.run(dbConfig, false,
+                conn -> SchemaReader.read(conn, configName, schema, tablePattern));
     }
 
-    private Map<String, DatabaseMetadataConfig> fetchAllTables(
-            DatabaseMetaData dbMetaData,
-            String configName,
-            String schemaPattern,
-            String tablePattern,
-            String dbProductName,
-            String typeFieldName) throws SQLException {
-
-        var result = new LinkedHashMap<String, DatabaseMetadataConfig>();
-        try (var rs = dbMetaData.getTables(null, schemaPattern, tablePattern, new String[]{"TABLE"})) {
-            while (rs.next()) {
-                var tableName = rs.getString("TABLE_NAME"); // preserve original case for subsequent JDBC calls
-                var schema    = rs.getString("TABLE_SCHEM");
-                result.put(tableName.toLowerCase(), buildTableConfig(dbMetaData, schema, tableName, configName, dbProductName, typeFieldName));
-            }
-        }
-        return result;
-    }
-
-    private DatabaseMetadataConfig buildTableConfig(
-            DatabaseMetaData dbMetaData,
-            String schema,
-            String tableName,
-            String configName,
-            String dbProductName,
-            String typeFieldName) throws SQLException {
-
-        var config = new DatabaseMetadataConfig();
-        config.setTable(buildTableInfo(tableName.toLowerCase(), configName));
-        config.setColumns(fetchColumns(dbMetaData, schema, tableName, dbProductName, typeFieldName));
-        return config;
-    }
-
-    private DatabaseMetadataConfig.TableInfo buildTableInfo(String tableName, String configName) {
-        var tableInfo = new DatabaseMetadataConfig.TableInfo();
-        tableInfo.setName(tableName);
-        tableInfo.setDatasource(configName);
-        return tableInfo;
-    }
-
-    private Map<String, DatabaseMetadataConfig.ColumnConfig> fetchColumns(
-            DatabaseMetaData dbMetaData,
-            String schema,
-            String tableName,
-            String dbProductName,
-            String typeFieldName) throws SQLException {
-
-        var columns = new LinkedHashMap<String, DatabaseMetadataConfig.ColumnConfig>();
-        try (var columnRs = dbMetaData.getColumns(null, schema, tableName, "%")) {
-            while (columnRs.next()) {
-                var columnName = columnRs.getString("COLUMN_NAME").toLowerCase();
-                columns.put(columnName, buildColumnConfig(columnRs, dbProductName, typeFieldName));
-            }
-        }
-        return columns;
-    }
-
-    private DatabaseMetadataConfig.ColumnConfig buildColumnConfig(
-            ResultSet columnRs,
-            String dbProductName,
-            String typeFieldName) throws SQLException {
-
-        var typeName  = columnRs.getString("TYPE_NAME");
-        var size      = columnRs.getInt("COLUMN_SIZE");
-        var digits    = columnRs.getInt("DECIMAL_DIGITS");
-        var typeStr   = JdbcTypeMapper.formatType(dbProductName, typeName, size, digits);
-
-        var colConfig = new DatabaseMetadataConfig.ColumnConfig();
-        switch (typeFieldName) {
-            case "h2-type"     -> colConfig.setH2Type(typeStr);
-            case "oracle-type" -> colConfig.setOracleType(typeStr);
-            default            -> colConfig.setDbType(typeStr);
-        }
-        colConfig.setJavaType(JdbcTypeMapper.toJavaType(typeName));
-        return colConfig;
-    }
-
-    private String saveAllTablesAsMarkdownFile(Map<String, DatabaseMetadataConfig> tables,
+    private String saveAllTablesAsMarkdownFile(List<DatabaseMetadataConfig> tables,
                                                String targetName) throws IOException {
         File targetFile = DocsPaths.resolveEntry(java.nio.file.Path.of(configService.getDocsDirectory()),
                 "database", targetName + ".md").toFile();
@@ -172,22 +87,14 @@ public class JdbcDatabaseController {
             log.error("Failed to create directory {}", parentDir.getAbsolutePath());
             throw new IOException("Failed to create directory: " + parentDir.getAbsolutePath());
         }
-
-        ObjectMapper yamlMapper = new ObjectMapper(
-                new YAMLFactory()
-                        .disable(YAMLGenerator.Feature.WRITE_DOC_START_MARKER)
-                        .enable(YAMLGenerator.Feature.MINIMIZE_QUOTES));
-        yamlMapper.setSerializationInclusion(JsonInclude.Include.NON_NULL);
-
-        StringBuilder sb = new StringBuilder();
-        for (Map.Entry<String, DatabaseMetadataConfig> entry : new TreeMap<>(tables).entrySet()) {
-            String yamlBody = yamlMapper.writeValueAsString(entry.getValue());
-            sb.append("```database-metadata\n");
-            sb.append(yamlBody);
-            sb.append("```\n\n");
+        // a schema page holds descriptions people wrote; it is updated through its sync, not replaced
+        if (targetFile.isFile() && SchemaPageService.isSchemaPage(Files.readString(targetFile.toPath()))) {
+            throw new IOException("database/" + targetName + ".md is a schema page. Choose another name.");
         }
 
-        String content = sb.toString().stripTrailing() + "\n";
+        var content = tables.stream()
+                .map(table -> String.join("\n", SchemaBlocks.write(table)))
+                .collect(Collectors.joining("\n\n", "", "\n"));
         Files.writeString(targetFile.toPath(), content,
                 StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
 

@@ -26,8 +26,8 @@
                placeholder="e.g. mydb  →  database/mydb.md" required>
     </div>
     <div class="form-group">
-        <label for="schemaPattern">Schema Pattern <span class="text-muted">(optional)</span>:</label>
-        <input type="text" id="schemaPattern" name="schemaPattern" class="config-input" placeholder="%">
+        <label for="schema">Schema <span class="text-muted">(optional, exact name)</span>:</label>
+        <input type="text" id="schema" name="schema" class="config-input" placeholder="all schemas">
     </div>
     <div class="form-group">
         <label for="tablePattern">Table Pattern <span class="text-muted">(optional)</span>:</label>

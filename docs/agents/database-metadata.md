@@ -41,8 +41,8 @@ Values**. When `table.datasource` is present, an HTMX `<form>` with a "Check aga
 button is appended.
 
 **Diff endpoint** (`DatabaseMetadataController`, `POST /database-metadata/check`): Accepts
-`datasource` + `yamlContent` form params. Opens a JDBC connection via `DriverManagerDataSource`,
-calls `DatabaseMetaData.getColumns()`, then computes three sets:
+`datasource` + `yamlContent` form params. Reads the live table with `SchemaReader`, in the block's
+`table.schema` when it has one, then computes three sets:
 
 | Set | Meaning |
 |---|---|
@@ -62,6 +62,40 @@ HTMX `hx-swap="innerHTML"`.
 | `controller/DatabaseMetadataController.java` | `POST /database-metadata/check` diff endpoint |
 | `src/main/jte/database-metadata-diff.jte` | jte fragment template for the diff result |
 
+### Keys, indexes and more
+
+Besides the fields above, a block may have `table.schema`, `table.type: view`, per column
+`nullable: false` and `default`, and:
+
+```yaml
+primary-key: [id]
+foreign-keys:
+- columns: [issuer_id]
+  references: {table: issuer, columns: [id]}   # plus schema, when it is another one
+indexes:
+- columns: [isin]
+  unique: true
+```
+
+The card then has a **Constraints** column and lists indexes and composite foreign keys.
+`SchemaReader` reads all of this, and database comments, from JDBC metadata. Oracle returns comments
+only when the driver's `remarksReporting` is on, which is not set here.
+
+## Schema pages
+
+`database/<name>.md` with `type: database-schema` documents one logical schema for all its
+environments; `sources` lists them as `datasource/real-schema`. Served to agents by
+`controller/DatabaseApiController` under `/api/v1/database` (see `/v3/api-docs`), with the work in
+`service/SchemaPageService`, `SchemaDiff` (compare and merge) and `SchemaBlocks` (the fences).
+
+- Blocks keep the datasource and schema of the first source; the others are for diff and sync.
+- Sync rewrites only the blocks that differ, so YAML comments inside those are lost. It keeps
+  descriptions, `values`, custom `java-type` while the DB type is unchanged, and type fields of other
+  database products. Constraint and index names are not compared.
+- A block that cannot be read, or has keys the app does not know, stops writes (422).
+- Writes are refused while the page is open in the editor (409). Connections are always read only.
+- The `/database` screen will not overwrite a schema page.
+
 ## Fetching Metadata into Markdown
 
  `POST /database/fetch-metadata` connects to a
@@ -74,7 +108,7 @@ single Markdown file containing one fenced `` ```database-metadata `` block per 
 |---|---|---|
 | `configName` | yes | Datasource key from `config/datasource.yaml` |
 | `targetName` | yes | Output filename stem - file is saved as `<docsDirectory>/database/<targetName>.md` |
-| `schemaPattern` | no | JDBC schema pattern (e.g. `PUBLIC`); defaults to all schemas |
+| `schema` | no | Exact schema name (e.g. `PUBLIC`); defaults to all but the system schemas |
 | `tablePattern` | no | JDBC table-name pattern (e.g. `ORD%`); defaults to `%` |
 
 **Output:** One `` ```database-metadata `` block per table, sorted alphabetically, separated by a
@@ -97,6 +131,7 @@ Type-string formatting and JDBC-type → Java-type mapping are handled by `JdbcT
 
 | File                                     | Role |
 |------------------------------------------|---|
+| `markdown/code/databasemetadata/SchemaReader.java` | Reads tables, columns, keys and indexes |
 | `controller/JdbcDatabaseController.java` | `GET /database` page + `POST /database/fetch-metadata` endpoint |
 | `util/JdbcTypeMapper.java`               | `resolveTypeFieldName`, `formatType`, `toJavaType` static helpers |
 | `src/main/jte/tools/database-metadata.jte`     | UI form (datasource selector, output name, schema/table pattern filters) |

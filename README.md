@@ -676,6 +676,29 @@ Exchange rates are managed at **`/tools/exchange-rates`** and are persisted to
 `<docsDirectory>/config/exchange-rates.yaml`. A new or changed rate shows the
 next time the page is viewed, without running the query again.
 
+#### Schema pages for agents
+
+An agent can document a database schema as `database/<name>.md`, using a name you choose: for
+example `instrument` for the schema that is `inst-dev` in one environment and `inst-uat-01` in
+another. The page lists tables, columns, keys and indexes, and its front matter records each
+environment:
+
+```yaml
+---
+type: database-schema
+schema: instrument
+sources:
+  - instruments-dev/inst-dev
+  - instruments-uat/inst-uat-01
+---
+```
+
+The API is under `/api/v1/database` and described at `/v3/api-docs`: create a page (the name,
+datasource and exact schema are all required), add an environment, compare the page with one (`diff`),
+update it (`sync`, which keeps descriptions and your own text) and add descriptions. Agents can see
+every configured datasource. Only metadata is read, never rows, though what an agent reads goes to its
+model provider.
+
 #### Database Connection Details
 
 The datasource details are defined in `config/datasource.yaml` in the docs directory.
@@ -822,7 +845,7 @@ optionally scope the export with schema/table patterns.
 |-----------------|----------|------------------------------------------------------------------------------|
 | `configName`    | yes      | Datasource key from `config/datasource.yaml`                                 |
 | `targetName`    | yes      | Output filename stem - written to `<docsDirectory>/database/<targetName>.md` |
-| `schemaPattern` | no       | JDBC schema pattern (e.g. `PUBLIC`); defaults to all schemas                 |
+| `schema`        | no       | Exact schema name (e.g. `PUBLIC`); defaults to all but the system schemas  |
 | `tablePattern`  | no       | JDBC table-name pattern (e.g. `ORD%`); defaults to `%`                       |
 
 The output file contains one `` ```database-metadata `` block per table, sorted alphabetically

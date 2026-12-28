@@ -12,17 +12,12 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import uk.anbu.devnotes.markdown.code.databasemetadata.DatabaseMetadataConfig;
+import uk.anbu.devnotes.markdown.code.databasemetadata.SchemaReader;
 import uk.anbu.devnotes.service.ConfigService;
 import uk.anbu.devnotes.service.DatasourceConnections;
-import uk.anbu.devnotes.util.JdbcTypeMapper;
 
-import java.sql.Connection;
-import java.sql.DatabaseMetaData;
-import java.sql.ResultSet;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
@@ -62,19 +57,14 @@ public class DatabaseMetadataController {
         }
 
         // Open JDBC connection
+        var schema = config.getTable().getSchema();
         try {
-            return DatasourceConnections.run(dsConfig, false, conn -> {
-                DatabaseMetaData meta = conn.getMetaData();
-                var dbProductName = meta.getDatabaseProductName();
-                var typeFieldName = JdbcTypeMapper.resolveTypeFieldName(dbProductName);
-                List<LiveColumn> liveColumns = fetchLiveColumns(meta, tableName);
-
-                if (liveColumns == null) {
-                    return warnDiv("Table '" + tableName + "' not found in datasource '" + datasource + "'.");
-                }
-
-                return renderDiffTemplate(tableName, config, liveColumns, typeFieldName);
-            });
+            var live = DatasourceConnections.run(dsConfig, false,
+                    conn -> SchemaReader.table(conn, datasource, schema, tableName));
+            if (live.isEmpty()) {
+                return warnDiv("Table '" + tableName + "' not found in datasource '" + datasource + "'.");
+            }
+            return renderDiffTemplate(tableName, config, live.get());
         } catch (Exception e) {
             log.error("JDBC error during database-metadata check for table '{}' on datasource '{}'",
                     tableName, datasource, e);
@@ -82,58 +72,11 @@ public class DatabaseMetadataController {
         }
     }
 
-    private List<LiveColumn> fetchLiveColumns(DatabaseMetaData meta, String tableName) throws Exception {
-        boolean tableFound = false;
-        try (ResultSet tables = meta.getTables(null, null, "%", new String[]{"TABLE"})) {
-            while (tables.next()) {
-                if (tableName.equalsIgnoreCase(tables.getString("TABLE_NAME"))) {
-                    tableFound = true;
-                    break;
-                }
-            }
-        }
-        if (!tableFound) {
-            return null;
-        }
-
-        List<LiveColumn> columns = new ArrayList<>();
-        try (ResultSet rs = meta.getColumns(null, null, tableName.toUpperCase(), "%")) {
-            while (rs.next()) {
-                var rawType = rs.getString("TYPE_NAME");
-                columns.add(new LiveColumn(
-                        rs.getString("COLUMN_NAME"),
-                        rawType,
-                        rawType + "(" + rs.getInt("COLUMN_SIZE") + ")"
-                ));
-            }
-        }
-        // Some databases (e.g. H2) use the exact case supplied; try original if nothing returned
-        if (columns.isEmpty()) {
-            try (ResultSet rs = meta.getColumns(null, null, tableName, "%")) {
-                while (rs.next()) {
-                    var rawType = rs.getString("TYPE_NAME");
-                    columns.add(new LiveColumn(
-                            rs.getString("COLUMN_NAME"),
-                            rawType,
-                            rawType + "(" + rs.getInt("COLUMN_SIZE") + ")"
-                    ));
-                }
-            }
-        }
-        return columns;
-    }
-
     private String renderDiffTemplate(String tableName,
                                       DatabaseMetadataConfig config,
-                                      List<LiveColumn> liveColumns,
-                                      String typeFieldName) {
-        // Normalise column names to lowercase for case-insensitive comparison
-        Map<String, String> liveByName = new LinkedHashMap<>();
-        Map<String, String> rawTypeByName = new LinkedHashMap<>();
-        for (LiveColumn c : liveColumns) {
-            liveByName.put(c.name().toLowerCase(), c.typeSummary());
-            rawTypeByName.put(c.name().toLowerCase(), c.rawTypeName());
-        }
+                                      DatabaseMetadataConfig live) {
+        // Names are compared ignoring case
+        Map<String, DatabaseMetadataConfig.ColumnConfig> liveByName = live.getColumns();
 
         Set<String> wikiNames = new TreeSet<>();
         if (config.getColumns() != null) {
@@ -145,19 +88,19 @@ public class DatabaseMetadataController {
         Set<String> undocumented = new TreeSet<>(liveNames); undocumented.removeAll(wikiNames);
         Set<String> ghosts       = new TreeSet<>(wikiNames); ghosts.removeAll(liveNames);
 
-        // Build sorted Map<colName, typeSummary> for undocumented entries
+        // Build sorted Map<colName, type> for undocumented entries, and a YAML snippet ready to paste
         Map<String, String> undocumentedMap = new TreeMap<>();
-        for (String col : undocumented) {
-            undocumentedMap.put(col, liveByName.get(col));
-        }
-
-        // Build YAML snippet for undocumented columns (ready to paste into the columns: block)
         var yamlSb = new StringBuilder();
         for (String col : undocumented) {
-            var javaType = JdbcTypeMapper.toJavaType(rawTypeByName.get(col));
+            var column = liveByName.get(col);
+            var typeField = column.getH2Type() != null ? "h2-type"
+                    : column.getOracleType() != null ? "oracle-type" : "db-type";
+            var type = column.getH2Type() != null ? column.getH2Type()
+                    : column.getOracleType() != null ? column.getOracleType() : column.getDbType();
+            undocumentedMap.put(col, type);
             yamlSb.append("  ").append(col).append(":\n");
-            yamlSb.append("    ").append(typeFieldName).append(": ").append(undocumentedMap.get(col)).append("\n");
-            yamlSb.append("    java-type: ").append(javaType).append("\n");
+            yamlSb.append("    ").append(typeField).append(": ").append(type).append("\n");
+            yamlSb.append("    java-type: ").append(column.getJavaType()).append("\n");
         }
         var undocumentedYaml = yamlSb.isEmpty() ? "" : yamlSb.toString().stripTrailing();
 
@@ -181,5 +124,4 @@ public class DatabaseMetadataController {
         return div().withClass("db-meta-diff-undocumented").withText("⚠️ " + message).render();
     }
 
-    private record LiveColumn(String name, String rawTypeName, String typeSummary) {}
 }

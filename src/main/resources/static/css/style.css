@@ -821,6 +821,12 @@ table.sortable .btn-blue-glow i {
     white-space: pre;
 }
 
+.db-meta-indexes {
+    padding: 0.25rem 0.75rem;
+    font-size: 0.85em;
+    opacity: 0.8;
+}
+
 .db-meta-check-btn {
     margin-top: 0.4em;
     background-color: #1f6feb;

@@ -91,14 +91,18 @@ class TodoApiSpec extends Specification {
         call("POST", "/api/v1/todos", [summary: "x"], [Origin: "https://example.com"]).statusCode() == 403
     }
 
-    def "the OpenAPI document describes the todo and data page APIs and nothing else"() {
+    def "the OpenAPI document describes the todo, data page and database APIs and nothing else"() {
         when:
         def document = json(call("GET", "/v3/api-docs"))
 
         then:
         document.info.title == "devnotes"
-        document.paths.keySet() == ["/api/v1/todos", "/api/v1/todos/{id}", "/api/v1/data-pages",
+        document.paths.keySet().findAll { !it.startsWith("/api/v1/database/") } == ["/api/v1/todos", "/api/v1/todos/{id}", "/api/v1/data-pages",
                                     "/api/v1/data-pages/page", "/api/v1/data-pages/results"] as Set
+        document.paths.keySet().findAll { it.startsWith("/api/v1/database/") } ==
+                ["datasources", "datasources/{datasource}/schemas", "schema-pages", "schema-pages/{name}",
+                 "schema-pages/{name}/sources", "schema-pages/{name}/diff", "schema-pages/{name}/sync",
+                 "schema-pages/{name}/tables/{table}"].collect { "/api/v1/database/" + it } as Set
         document.paths["/api/v1/todos"].keySet() == ["get", "post"] as Set
         document.paths["/api/v1/todos/{id}"].keySet() == ["get", "patch", "delete"] as Set
         document.paths["/api/v1/todos"].post.requestBody.content["application/json"].schema["\$ref"].endsWith("/NewTodo")
