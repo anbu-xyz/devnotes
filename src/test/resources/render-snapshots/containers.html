@@ -1,0 +1,89 @@
+<h1>Containers</h1>
+<ul>
+  <li>tight item 
+    <div class="mermaid">
+      graph TD A --&gt; B
+    </div>
+    <pre><code class="language-hidden-mermaid">graph TD
+  A --&gt; B
+</code></pre></li>
+  <li>next item 
+    <div class="data-block">
+      <table class="data-block-combined" data-datablock-id="HASH" data-datablock-params="{}">
+        <tbody>
+          <tr>
+            <th class="column-name">NAME</th>
+            <td>Rex, Tom &lt;b&gt;<span class="data-block-status-span"></span></td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr class="data-block-status-row">
+            <td class="data-block-status-cell" colspan="2">Total: 2</td>
+          </tr>
+        </tfoot>
+      </table>
+      <div class="block-id-display">
+        Block ID: HASH
+      </div>
+    </div>
+    <pre><code class="language-hidden-data">source: sample
+query: SELECT name FROM pet ORDER BY name
+</code></pre></li>
+</ul>
+<ol>
+  <li>
+    <p>numbered</p>
+    <div class="todo-widget" data-todo-id="HASH">
+      <div class="todo-filters">
+        <span class="todo-filters-label">Show:</span><label class="todo-filter-label"><input checked class="todo-filter-cb" data-filter-status="not-started" type="checkbox"> Not started</label><label class="todo-filter-label"><input checked class="todo-filter-cb" data-filter-status="in-progress" type="checkbox"> In progress</label><label class="todo-filter-label"><input checked class="todo-filter-cb" data-filter-status="completed" type="checkbox"> Completed</label>
+        <button class="todo-add-btn" title="Add a new task" type="button">+ Add</button>
+      </div>
+      <div class="todo-block">
+        <div class="todo-item todo-green" data-item="{&quot;description&quot;:&quot;&quot;,&quot;due&quot;:&quot;&quot;,&quot;status&quot;:&quot;&quot;,&quot;summary&quot;:&quot;inside a list&quot;}" data-item-index="0" data-status="">
+          <div class="todo-item-header">
+            <button class="todo-next-state-btn" title="Set to Not started" type="button">→</button>
+            <h3 class="todo-summary">inside a list</h3>
+            <button class="todo-edit-btn" title="Edit task" type="button">✎</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <pre><code class="language-hidden-todo">items:
+  - summary: inside a list
+</code></pre></li>
+</ol>
+<blockquote>
+  <p>quoted</p>
+  <div class="mermaid">
+    graph LR C --&gt; D
+  </div>
+  <pre><code class="language-hidden-mermaid">graph LR
+  C --&gt; D
+</code></pre>
+  <p>after ✓</p>
+</blockquote>
+<table>
+  <thead>
+    <tr>
+      <th>tag</th>
+      <th>link</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><span class="color-red">a</span> ✓</td>
+      <td><a href="?filename=Home.md">home</a></td>
+    </tr>
+  </tbody>
+</table>
+<p>Paragraph</p>
+<table>
+  <tbody>
+    <tr>
+      <td>x</td>
+      <td>1</td>
+    </tr>
+  </tbody>
+</table>
+<pre><code class="language-hidden-parameter">x: 1
+</code></pre>

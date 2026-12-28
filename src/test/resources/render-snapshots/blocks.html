@@ -1,0 +1,241 @@
+<h1>Blocks</h1>
+<p>Text before.</p>
+<div class="mermaid">
+  graph TD A["x &lt; y"] --&gt; B
+</div>
+<pre><code class="language-hidden-mermaid">graph TD
+  A["x &lt; y"] --&gt; B
+</code></pre>
+<p>Text straight after.</p>
+<div class="excalidraw-block" data-file="box.excalidraw" data-scene="{&quot;type&quot;:&quot;excalidraw&quot;,&quot;elements&quot;:[]}"></div>
+<pre><code class="language-hidden-excalidraw">box.excalidraw
+</code></pre>
+<div class="excalidraw-block" data-scene="{&quot;type&quot;:&quot;excalidraw&quot;,&quot;elements&quot;:[]}"></div>
+<pre><code class="language-hidden-excalidraw">{"type":"excalidraw","elements":[]}
+</code></pre>
+<div class="excalidraw-error">
+  Expected the path of an .excalidraw file, or the scene JSON
+</div>
+<pre><code class="language-hidden-excalidraw">not a drawing
+</code></pre>
+<pre><code class="language-hidden-plantuml">A -&gt; B
+</code></pre><img alt="" class="border" src="/plantumlContent?content=A+-%3E+B%0A" title="plantuml">
+<table>
+  <tbody>
+    <tr>
+      <td>minimum</td>
+      <td>2</td>
+    </tr>
+    <tr>
+      <td>unset</td>
+      <td>(null)</td>
+    </tr>
+  </tbody>
+</table>
+<pre><code class="language-hidden-parameter">minimum: 2
+unset:
+</code></pre>
+<div class="data-block">
+  <table class="data-block-table" data-datablock-id="HASH" data-datablock-params="{&quot;minimum&quot;:2}">
+    <thead>
+      <tr>
+        <th>NAME</th>
+        <th>AGE</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr class="data-block-data-row">
+        <td>Rex</td>
+        <td class="data-block-number">3</td>
+      </tr>
+      <tr class="data-block-data-row">
+        <td>Tom &lt;b&gt;</td>
+        <td>(null)</td>
+      </tr>
+    </tbody>
+    <tfoot></tfoot>
+  </table>
+  <div class="block-id-display">
+    Block ID: HASH
+  </div>
+</div>
+<pre><code class="language-hidden-data">source: sample
+query: SELECT name, age FROM pet WHERE age IS NULL OR age &gt;= :minimum ORDER BY name
+</code></pre>
+<div class="data-block" data-datablock-id="HASH" data-datablock-params="{&quot;minimum&quot;:2}">
+  <div class="data-block-sql-error">
+    <span>Error executing query against datasource 'missing' (notes/sample.md): No suitable driver found for </span>
+    <button class="data-block-retry-btn" type="button">↻ Retry</button>
+  </div>
+  <div class="block-id-display">
+    Block ID: HASH
+  </div>
+</div>
+<pre><code class="language-hidden-data">source: missing
+query: SELECT 1
+</code></pre>
+<div class="database-metadata-block">
+  <div class="db-meta-title">
+    <span class="db-meta-table-name">📋 pet</span>
+  </div>
+  <table class="db-meta-table">
+    <thead>
+      <tr>
+        <th>Column</th>
+        <th>Oracle Type</th>
+        <th>H2 Type</th>
+        <th>DB Type</th>
+        <th>Java Type</th>
+        <th>Description</th>
+        <th>Values</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="db-meta-col-name">name</td>
+        <td></td>
+        <td></td>
+        <td>VARCHAR</td>
+        <td></td>
+        <td>[red]not a tag[/red]</td>
+        <td></td>
+      </tr>
+    </tbody>
+  </table>
+  <form hx-post="/database-metadata/check" hx-swap="innerHTML" hx-target="#db-meta-diff-pet">
+    <input name="datasource" type="hidden" value="sample"><input name="yamlContent" type="hidden" value="table:
+  name: pet
+  datasource: sample
+columns:
+  name:
+    db-type: VARCHAR
+    description: &quot;[red]not a tag[/red]&quot;
+">
+    <button class="db-meta-check-btn" type="submit">Check against DB ▶</button>
+  </form>
+  <div class="db-meta-diff-result" id="db-meta-diff-pet"></div>
+</div>
+<pre><code class="language-hidden-database-metadata">table:
+  name: pet
+  datasource: sample
+columns:
+  name:
+    db-type: VARCHAR
+    description: "[red]not a tag[/red]"
+</code></pre>
+<div class="todo-widget" data-todo-id="HASH">
+  <div class="todo-filters">
+    <span class="todo-filters-label">Show:</span><label class="todo-filter-label"><input checked class="todo-filter-cb" data-filter-status="not-started" type="checkbox"> Not started</label><label class="todo-filter-label"><input checked class="todo-filter-cb" data-filter-status="in-progress" type="checkbox"> In progress</label><label class="todo-filter-label"><input checked class="todo-filter-cb" data-filter-status="completed" type="checkbox"> Completed</label>
+    <button class="todo-add-btn" title="Add a new task" type="button">+ Add</button>
+  </div>
+  <div class="todo-block">
+    <div class="todo-item todo-green" data-item="{&quot;description&quot;:&quot;First line with **bold**.\n\nSecond paragraph.\n&quot;,&quot;due&quot;:&quot;&quot;,&quot;status&quot;:&quot;not-started&quot;,&quot;summary&quot;:&quot;Call [[Home]]&quot;}" data-item-index="0" data-status="not-started">
+      <div class="todo-item-header">
+        <button class="todo-next-state-btn" title="Advance to In progress" type="button">→</button>
+        <h3 class="todo-summary">Call [[Home]]</h3>
+        <button class="todo-edit-btn" title="Edit task" type="button">✎</button>
+      </div>
+      <div class="todo-meta">
+        <span class="todo-status-badge todo-status-not-started">Not started</span>
+      </div>
+      <div class="todo-description">
+        <p>First line with <strong>bold</strong>.</p>
+        <p>Second paragraph.</p>
+      </div>
+    </div>
+  </div>
+</div>
+<pre><code class="language-hidden-todo">items:
+  - summary: Call [[Home]]
+    status: not-started
+    description: |
+      First line with **bold**.
+      Second paragraph.
+</code></pre>
+<div class="rest-block">
+  <table class="rest-block-table" data-restblock-id="HASH">
+    <thead>
+      <tr>
+        <th class="rest-block-header">name</th>
+        <th class="rest-block-header">age</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Ann</td>
+        <td class="rest-block-number">41</td>
+      </tr>
+      <tr>
+        <td>Bo</td>
+        <td class="rest-block-number">7</td>
+      </tr>
+    </tbody>
+    <tfoot>
+      <tr class="rest-block-status-row">
+        <td class="rest-block-status-cell" colspan="2">Total: 2</td>
+      </tr>
+    </tfoot>
+  </table>
+</div>
+<pre><code class="language-hidden-rest">url: REST_URL/people
+</code></pre>
+<pre><code class="language-hidden-groovy-exec">cache-enabled: false
+---
+"&lt;p&gt;from groovy&lt;/p&gt;\n\n&lt;pre&gt;a\n\nb&lt;/pre&gt;"
+</code></pre>
+<div class="groovy-block" data-groovy-id="HASH">
+  <p>from groovy</p>
+  <pre>a
+b</pre>
+  <div class="block-id-display">
+    Block ID: HASH
+  </div>
+</div>
+<pre><code class="language-hidden-groovy-exec">cache-enabled: false
+output: text
+---
+"a &lt; b\n\n*not emphasis*"
+</code></pre>
+<div class="groovy-block" data-groovy-id="HASH">
+  <pre class="groovy-text-output">a &lt; b
+*not emphasis*</pre>
+  <div class="block-id-display">
+    Block ID: HASH
+  </div>
+</div>
+<pre><code class="language-hidden-groovy-exec">cache-enabled: false
+output: code-block
+---
+"line one\n\nline two"
+</code></pre>
+<div class="groovy-block" data-groovy-id="HASH">
+  <pre><code class="language-text">line one
+line two</code></pre>
+  <div class="block-id-display">
+    Block ID: HASH
+  </div>
+</div>
+<pre><code class="language-hidden-groovy-exec">cache-enabled: false
+output: csv-table-with-header
+---
+"a,b\n1,2"
+</code></pre>
+<div class="groovy-block" data-groovy-id="HASH">
+  <table>
+    <tbody>
+      <tr>
+        <th>a</th>
+        <th>b</th>
+      </tr>
+      <tr>
+        <td>1</td>
+        <td>2</td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="block-id-display">
+    Block ID: HASH
+  </div>
+</div>
+<pre><code class="language-java">var untouched = "[red]x[/red] [[Home]] [-v-]";
+</code></pre>
