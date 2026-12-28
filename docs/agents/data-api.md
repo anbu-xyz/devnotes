@@ -1,7 +1,7 @@
 # Data Page API
 
 Lets agents find pages with `data` blocks, read their queries and fetch rows. Described in the
-OpenAPI document at `/v3/api-docs`.
+OpenAPI document at `/v3/api-docs`. Agents can also create data pages and put queries in them.
 
 ## Opting a page in
 
@@ -15,6 +15,9 @@ is part of the block id. A block without a name, or repeating one, is `block-N` 
 |---|---|
 | `GET /api/v1/data-pages?tag=&q=` | Opted-in pages with their block names; `q` matches path, tags or text |
 | `GET /api/v1/data-pages/page?path=` | Markdown and, per block, datasource, query and parameters |
+| `POST /api/v1/data-pages` | `{path, title, description, tags, blocks}` creates an opted-in page |
+| `POST /api/v1/data-pages/blocks` | `{path, block: {name, datasource, query, parameters, heading, description}}` appends a block, returns its rows |
+| `PATCH /api/v1/data-pages/blocks` | `{path, block, description, datasource, query, parameters}` changes a block |
 | `POST /api/v1/data-pages/results` | `{path, block, parameters, refresh}` → columns, rows, display, fetchedAt, truncated |
 
 `rows` holds values, with currency columns converted; `display` holds the text the page shows.
@@ -24,7 +27,15 @@ Errors are `{"error": ...}`: `400` unknown, missing or ill-typed parameter; `404
 
 ## Rules
 
-- Only the queries in the pages run. Parameter values are bound, never pasted into SQL.
+- `results` runs only the queries in the pages. Parameter values are bound, never pasted into SQL.
+- Writing: an agent sends parts, not markdown, as markdown can run Groovy. Title, heading and page
+  description are one plain line. A query must be a single `SELECT` or `WITH` (`SelectQuery`), on a
+  datasource that is read only (the page runs it with that setting), with a default for every
+  parameter, and it must run before anything is saved. Otherwise nothing changes.
+- Only opted-in pages can be changed; new pages are opted in and never replace a file or go in
+  `config/`. A page open in the editor is not written (`409`).
+- Changing a block rewrites its YAML, keeping other settings but not comments.
+- A `SELECT` can still call functions with side effects, so the database user's rights are the limit.
 - Supplied values take precedence like URL parameters and do not change the page.
 - Queries run in a read-only transaction where the driver allows, which is always rolled back. This
   does not undo DDL, or anything a driver commits itself: use a read-only database user.
@@ -45,6 +56,8 @@ ignored.
 |---|---|
 | `controller/DataPageApiController` | Endpoints |
 | `service/DataPageService` | Opt-in check, description, validation, results |
+| `service/DataPageAuthoringService` | Creating pages and adding or changing blocks |
+| `markdown/code/datablock/SelectQuery` | The single-select check |
 | `markdown/code/datablock/DataBlocks` | Finds a page's blocks and their shared parameters (also used by refresh, edit, export) |
 | `markdown/code/datablock/QueryParameters` | Parameter precedence, types and binding |
 | `markdown/code/datablock/DataResult`, `DataResultStore` | JSON form and cache |

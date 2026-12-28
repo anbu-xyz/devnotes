@@ -7,16 +7,20 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
+import uk.anbu.devnotes.service.DataPageAuthoringService;
 import uk.anbu.devnotes.service.DataPageService;
 
 import java.util.List;
@@ -30,6 +34,73 @@ import java.util.Map;
 public class DataPageApiController {
 
     private final DataPageService dataPageService;
+    private final DataPageAuthoringService authoringService;
+
+    @Schema(name = "DataBlockDefinition")
+    public record NewBlock(
+            @Schema(description = "Plain one-line heading put above the block") String heading,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED, example = "open-trades") String name,
+            String description,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "A read-only datasource") String datasource,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED,
+                    example = "SELECT desk, amount FROM trades WHERE status = :status",
+                    description = "One SELECT, with :name for each parameter") String query,
+            @Schema(description = "Default value, and optionally type, by parameter name",
+                    example = "{\"status\": {\"value\": \"OPEN\", \"type\": \"string\"}}")
+            Map<String, DataPageAuthoringService.ParameterValue> parameters) {
+
+        DataPageAuthoringService.BlockSpec spec() {
+            return new DataPageAuthoringService.BlockSpec(heading, name, description, datasource, query, parameters);
+        }
+    }
+
+    @Schema(name = "NewDataPage")
+    public record NewPage(
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED, example = "trades/open.md",
+                    description = "Where in the docs folder; must not exist") String path,
+            String title, String description, List<String> tags, List<NewBlock> blocks) {
+    }
+
+    @Schema(name = "AddDataBlock")
+    public record AddBlock(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) String path,
+                           @Schema(requiredMode = Schema.RequiredMode.REQUIRED) NewBlock block) {
+    }
+
+    @Schema(name = "DataBlockChanges", description = "Only the fields present are changed")
+    public record BlockChanges(
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String path,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String block,
+            String description, String datasource, String query,
+            @Schema(description = "Replaces all the block's parameters")
+            Map<String, DataPageAuthoringService.ParameterValue> parameters) {
+    }
+
+    @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(operationId = "createDataPage", summary = "Create a data page",
+            description = "Each query is run first; nothing is saved unless all succeed. The page is opted in.")
+    public DataPageService.Page create(@RequestBody NewPage request) {
+        return authoringService.create(request.path(), request.title(), request.description(), request.tags(),
+                request.blocks() == null ? null : request.blocks().stream()
+                        .map(b -> b == null ? null : b.spec()).toList());
+    }
+
+    @PostMapping(value = "/blocks", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(operationId = "addDataBlock", summary = "Add a query to a data page",
+            description = "Appends a data block and returns its rows. Read the page first: an existing block "
+                    + "may already answer the question, and parameter blocks above override defaults.")
+    public DataPageService.Results addBlock(@RequestBody AddBlock request) {
+        return authoringService.add(request.path(), request.block() == null ? null : request.block().spec());
+    }
+
+    @PatchMapping(value = "/blocks", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(operationId = "changeDataBlock", summary = "Change a query in a data page",
+            description = "Ask the user before changing a query they wrote. The block's other settings stay.")
+    public DataPageService.Results changeBlock(@RequestBody BlockChanges request) {
+        return authoringService.change(request.path(), request.block(), new DataPageAuthoringService.BlockSpec(
+                null, null, request.description(), request.datasource(), request.query(), request.parameters()));
+    }
 
     @Schema(name = "ResultsRequest")
     public record ResultsRequest(

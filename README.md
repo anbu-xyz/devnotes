@@ -596,7 +596,12 @@ parameters:
 
 Point the agent at `https://localhost:8443/v3/api-docs`; for example, "read the devnotes API document
 and tell me which desk has the most open trades". It can supply its own parameter values and ask for
-fresh data, but it can only run the queries written in opted-in pages.
+fresh data.
+
+It can also add a query for a new question to an opted-in page, change one, or create a page; for
+example, "add a query for trades by currency to the exposure page". Such a query must be a single
+`SELECT` on a read-only datasource, and is saved only if it runs. Check what was added, in Git or on
+the page: a select can still call database functions that change things.
 
 - Give blocks a `name`; otherwise they are `block-1`, `block-2` by position.
 - Use a read-only database user. Agent queries are rolled back, but that is not a guarantee.

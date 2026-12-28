@@ -16,7 +16,9 @@ public class OpenApiConfiguration {
                 .description("Manage the user's todo list in devnotes, a personal markdown notes app. "
                         + "Look items up with listTodos to get their ids before changing them. "
                         + "Also answer questions about the user's data: find pages with listDataPages, read "
-                        + "their queries with getDataPage, and fetch rows with getDataResults. "
+                        + "their queries with getDataPage, and fetch rows with getDataResults. When no block answers "
+                        + "a question, add one with addDataBlock, change one with changeDataBlock, or start a "
+                        + "page with createDataPage; datasources come from listDatasources. "
                         + "For database structure, to write SQL or analyse code, read the schema pages with "
                         + "listSchemaPages and getSchemaPage, check them with diffSchemaPage and update them "
                         + "with syncSchemaPage. Ask for the datasource and schema names; do not guess them."));
