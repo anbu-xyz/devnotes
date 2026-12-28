@@ -174,7 +174,10 @@
     }
 
     function update() {
-        document.querySelectorAll('.mermaid > svg:not([data-mz])').forEach(svg => {
+        const drawn = document.querySelectorAll('.mermaid > svg:not([data-mz])');
+        // Mermaid 13 puts on its drawings the class that marks a diagram block here
+        drawn.forEach(svg => svg.classList.remove('mermaid'));
+        drawn.forEach(svg => {
             svg.dataset.mz = 'true';
             const diagram = svg.parentElement;
             apply(diagram.closest('.mz-frame') || wrap(diagram));

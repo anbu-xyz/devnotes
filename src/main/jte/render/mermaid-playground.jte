@@ -99,7 +99,7 @@
 
 <link rel="stylesheet" href="/css/mermaid-zoom.css">
 <script src="/js/mermaid-zoom.js"></script>
-<script src="/generated/js/mermaid.min.js"></script>
+<script src="/generated/js/mermaid.min.js" charset="utf-8"></script>
 <script>
     // mermaid is available as a global from mermaid.min.js
 
@@ -108,7 +108,7 @@
     const themeSelect = document.getElementById('themeSelect');
 
     function applyTheme(theme) {
-        mermaid.initialize({ startOnLoad: false, theme });
+        mermaid.initialize({ startOnLoad: false, layout: 'dagre', look: 'classic', theme });
         themeSelect.value = theme;
     }
 

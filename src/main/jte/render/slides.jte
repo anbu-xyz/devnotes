@@ -36,11 +36,11 @@
         <script src="/generated/js/prism-bundle.js"></script>
         <link rel="stylesheet" href="/css/mermaid-zoom.css">
         <script src="/js/mermaid-zoom.js"></script>
-        <script src="/generated/js/mermaid.min.js"></script>
+        <script src="/generated/js/mermaid.min.js" charset="utf-8"></script>
         <script src="/js/excalidraw-view.js"></script>
         <script>
             // mermaid is available as a global from mermaid.min.js
-            mermaid.initialize({ startOnLoad: false, theme: 'dark' });
+            mermaid.initialize({ startOnLoad: false, layout: 'dagre', look: 'classic', theme: 'dark' });
             window.mermaid = mermaid;
             // Signal that mermaid is ready so slides-viewer.jte can render diagrams
             // even when the HTMX fragment loads before this module finishes.

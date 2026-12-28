@@ -188,7 +188,8 @@ class MermaidZoomIT extends Specification {
 
         then:
         assertThat(page.locator(".mz-frame")).hasCount(2)
-        Math.abs(widthOf(first) - original * 3) < 5
+        // themes differ in size, so compare with the drawing as it is now
+        Math.abs(widthOf(first) - page.locator(first).first().evaluate("e => e.viewBox.baseVal.width") * 3) < 5
 
         when: "the link is clicked without dragging"
         area.evaluate("e => e.scrollLeft = 0")

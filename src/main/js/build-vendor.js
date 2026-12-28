@@ -36,7 +36,7 @@ function withTempFile(name, content, fn) {
 // ── htmx ──────────────────────────────────────────────────────────────────
 console.log('\nhtmx');
 copy(path.join(nm, 'htmx.org', 'dist', 'htmx.min.js'),       path.join(staticJs, 'htmx.min.js'));
-copy(path.join(nm, 'htmx.org', 'dist', 'ext', 'json-enc.js'), path.join(staticJs, 'htmx-json-enc.js'));
+copy(path.join(nm, 'htmx-ext-json-enc', 'dist', 'json-enc.min.js'), path.join(staticJs, 'htmx-json-enc.js'));
 
 // ── Alpine.js ─────────────────────────────────────────────────────────────
 console.log('\nalpinejs');
