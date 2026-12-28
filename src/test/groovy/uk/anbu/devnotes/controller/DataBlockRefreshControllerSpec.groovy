@@ -1,5 +1,9 @@
 package uk.anbu.devnotes.controller
 
+import com.fasterxml.jackson.databind.ObjectMapper
+import com.fasterxml.jackson.dataformat.yaml.YAMLFactory
+import uk.anbu.devnotes.markdown.code.datablock.DataResultStore
+import uk.anbu.devnotes.markdown.code.datablock.YamlCodeblockConfig
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import spock.lang.Specification
@@ -223,9 +227,10 @@ query: SELECT 1
         def mdFile = tempDir.resolve("page.md")
         mdFile.toFile().text = "```data\n${literal}```\n"
 
-        // Pre-existing stale cache
-        def cacheFile = tempDir.resolve("page.${blockId}.output")
-        cacheFile.toFile().text = "<table>stale</table>"
+        // Rows cached for the block as it is before the edit
+        def config = new ObjectMapper(new YAMLFactory()).readValue(literal, YamlCodeblockConfig)
+        def cacheFile = tempDir.resolve("page.${DataResultStore.key(config, [:], 100)}.data.output")
+        cacheFile.toFile().text = "{}"
 
         def newLiteral = "source: editDs\nquery: SELECT id, label FROM items ORDER BY id\n"
 

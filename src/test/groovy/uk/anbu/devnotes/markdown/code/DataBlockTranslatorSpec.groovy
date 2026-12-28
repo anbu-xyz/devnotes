@@ -538,7 +538,7 @@ query: SELECT name FROM users ORDER BY id
         literal.contains("Charlie")
     }
 
-    def "a combined single-column result keeps the shared parameters, also when cached without them"() {
+    def "a combined single-column result carries the shared parameters, also when read from the cache"() {
         given:
         def params = new ParameterRegistry()
         params.put("id", 2)
@@ -546,20 +546,13 @@ query: SELECT name FROM users ORDER BY id
         def mdFile = new MarkdownFile(tempDir, "combined.md")
         def yaml = "source: datasource1\nquery: SELECT name FROM users WHERE id = :id\n"
 
-        when:
-        def first = Jsoup.parse(paramTranslator.renderDataBlock(yaml, mdFile).get().literal)
-
-        then:
-        first.select("table.data-block-combined").attr("data-datablock-params") == '{"id":2}'
-
-        when: "the cached file is one written before the parameters were kept"
-        def cacheFile = tempDir.toFile().listFiles().find { it.name.endsWith(".output") }
-        cacheFile.text = cacheFile.text.replaceAll(' data-datablock-params="[^"]*"', '').replace('Bob', 'Cached')
-        def second = Jsoup.parse(paramTranslator.renderDataBlock(yaml, mdFile).get().literal)
-
-        then: "they are added and the cached result is kept"
-        second.select("table.data-block-combined").attr("data-datablock-params") == '{"id":2}'
-        second.select("table.data-block-combined tbody td").text() == "Cached"
+        expect:
+        2.times {
+            def table = Jsoup.parse(paramTranslator.renderDataBlock(yaml, mdFile).get().literal)
+                    .select("table.data-block-combined")
+            assert table.attr("data-datablock-params") == '{"id":2}'
+            assert table.select("tbody td").text() == "Bob"
+        }
     }
 
     def "combine-single-column false renders a normal table for a single column"() {
@@ -655,30 +648,21 @@ options:
     // Cache hit
     // =========================================================================
 
-    def "pre-existing cache file is returned without re-executing the query"() {
+    def "cached rows are used without running the query again, and are displayed as the block now says"() {
         given:
         def markdownFile = new MarkdownFile(tempDir, "cache-hit-test.md")
-        String yaml = '''
-source: datasource1
-query: SELECT id FROM users WHERE id = 1
-'''
-        // Render once to populate the cache
+        def yaml = "source: datasource1\nquery: SELECT id, name FROM users WHERE id = 1\n"
         translator.renderDataBlock(yaml, markdownFile)
-
-        // Overwrite the .output file with custom HTML
-        String customHtml = "<div class='from-cache'>CACHED_CONTENT</div>"
-        def cacheFile = Files.list(tempDir)
-                .filter { it.toString().endsWith(".output") }
-                .findFirst()
-                .get()
-        Files.writeString(cacheFile, customHtml)
+        def cacheFile = tempDir.toFile().listFiles().find { it.name.endsWith(".data.output") }
+        cacheFile.text = cacheFile.text.replace("Alice", "Cached")
 
         when:
-        def result = translator.renderDataBlock(yaml, markdownFile)
+        def result = translator.renderDataBlock(yaml + "header: From the cache\n", markdownFile)
 
         then:
-        result.isPresent()
-        result.get().literal == customHtml
+        result.get().literal.contains("Cached")
+        result.get().literal.contains("From the cache")
+        tempDir.toFile().listFiles().count { it.name.endsWith(".data.output") } == 1
     }
 
     // =========================================================================

@@ -47,7 +47,7 @@ Server logic:
 2. **Conflict check** – compare `fileLastModified` (parsed as `LocalDateTime`) against `Files.getLastModifiedTime`; return `409` if the on-disk time is newer.
 3. Parse the markdown; walk `FencedCodeBlock` nodes; **re-derive shared params** by seeding the registry with `urlParams`, then replaying all `parameter` blocks that appear before the target `data` block in document order (same registry walk as the normal page render), then augment with `__exchangeRatesVersion`.
 4. Match the target `data` block by `checksum(sharedParams)` == `blockId`.
-5. Delete the old cache file via `DataBlockTranslator.deleteCache(mdFile, blockId)`.
+5. Delete the old cache file via `DataBlockTranslator.deleteCache(mdFile, config, sharedParams)`.
 6. Reconstruct the old fence text; replace with a new fence using the same delimiters and `newContent`; write back to disk.
 7. Re-derive shared params for the *new* content (replay parameter blocks before the replaced block), then call `dataBlockTranslator.renderDataBlockFreshFromYaml(newContent, mdFile, sharedParams)`.
 8. Return `200 text/html` with the rendered HTML fragment and `X-File-Last-Modified` header.

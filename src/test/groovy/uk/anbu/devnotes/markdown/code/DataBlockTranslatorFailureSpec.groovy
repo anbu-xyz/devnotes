@@ -1,5 +1,7 @@
 package uk.anbu.devnotes.markdown.code
 
+import com.fasterxml.jackson.databind.ObjectMapper
+import com.fasterxml.jackson.dataformat.yaml.YAMLFactory
 import org.commonmark.parser.Parser
 import org.jsoup.Jsoup
 import spock.lang.Shared
@@ -86,23 +88,24 @@ class DataBlockTranslatorFailureSpec extends Specification {
         render(query("SELECT name, id FROM t"), page("no/such/folder/page.md")).text().contains("Alice")
     }
 
-    def "deleting a cache removes only that file and tolerates missing values"() {
+    def "deleting a cache removes only that block's file and tolerates a missing page"() {
         given:
-        render(query("SELECT name, id FROM t"), page())
-        def checksum = cacheFiles()[0].fileName.toString().split("\\.")[1]
+        def yaml = query("SELECT name, id FROM t")
+        def config = new ObjectMapper(new YAMLFactory()).readValue(yaml, YamlCodeblockConfig)
+        render(yaml, page())
+        render(query("SELECT id, name FROM t"), page())
 
         when:
-        DataBlockTranslator.deleteCache(null, checksum)
-        DataBlockTranslator.deleteCache(page(), null)
+        translator().deleteCache(null, config, [:])
+
+        then:
+        cacheFiles().size() == 2
+
+        when:
+        translator().deleteCache(page(), config, [:])
 
         then:
         cacheFiles().size() == 1
-
-        when:
-        DataBlockTranslator.deleteCache(page(), checksum)
-
-        then:
-        cacheFiles() == []
     }
 
     def "no rows renders an empty block"() {

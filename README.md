@@ -564,6 +564,44 @@ value anywhere shows an error.
 In a slide deck each slide is rendered on its own, so a `parameter` block only affects the data
 blocks on the same slide.
 
+#### Cached results
+
+A query runs the first time its block is shown. The rows are then kept beside the page, in
+`<page>.<key>.data.output`, and the table is built from them on each view, so changing a format, a
+header or an exchange rate doesn't run the query again. **Refresh** in the block's menu does.
+Columns a block hides are not saved.
+
+#### Letting agents use a page
+
+Add `agent: true` to a page's front matter to let agents read its queries and fetch their results:
+
+````
+---
+description: Open trades by desk. Use for questions about exposure.
+tags:
+  - trades
+  - risk
+agent: true
+---
+
+```data
+name: open-trades
+description: One row per open trade
+source: datasource1
+query: SELECT desk, amount FROM trades WHERE status = :status
+parameters:
+  status: OPEN
+```
+````
+
+Point the agent at `https://localhost:8443/v3/api-docs`; for example, "read the devnotes API document
+and tell me which desk has the most open trades". It can supply its own parameter values and ask for
+fresh data, but it can only run the queries written in opted-in pages.
+
+- Give blocks a `name`; otherwise they are `block-1`, `block-2` by position.
+- Use a read-only database user. Agent queries are rolled back, but that is not a guarantee.
+- Rows an agent reads are sent to its model provider.
+
 #### Column formatting
 
 Use `column-formats` to control how individual columns are displayed. Each entry maps a column name
@@ -635,8 +673,8 @@ column-formats:
 | Rate not configured                                       | Amber cell with tooltip (`data-block-no-rate`)         |
 
 Exchange rates are managed at **`/tools/exchange-rates`** and are persisted to
-`<docsDirectory>/config/exchange-rates.yaml`. Saving or deleting a rate automatically
-invalidates any cached data-block output that involves a currency-symbol column.
+`<docsDirectory>/config/exchange-rates.yaml`. A new or changed rate shows the
+next time the page is viewed, without running the query again.
 
 #### Database Connection Details
 
@@ -1242,9 +1280,8 @@ JPY/USD: 0.006800
 **Cross-rates** are derived automatically - if `GBP/USD` and `EUR/USD` are both configured,
 `GBP/EUR` is computed on the fly without an explicit entry.
 
-**Cache invalidation** is automatic: saving or deleting any rate rewrites the YAML file, which
-changes the cache checksum for every data block that contains a currency-symbol column. The
-next page render will re-execute the query with fresh rates.
+**Rate changes** show the next time a page is viewed: data blocks cache the queried rows and
+convert them when the page is built, so the query does not run again.
 
 ### Image Audit
 

@@ -11,12 +11,17 @@ import org.commonmark.node.HtmlBlock;
 import org.commonmark.node.Node;
 import org.commonmark.node.FencedCodeBlock;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.ResultSetExtractor;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.jdbc.datasource.SingleConnectionDataSource;
 import uk.anbu.devnotes.cash.CurrencyCodes;
 import uk.anbu.devnotes.cash.ExchangeRates;
+import uk.anbu.devnotes.markdown.code.datablock.DataResult;
+import uk.anbu.devnotes.markdown.code.datablock.DataResult.BlobSize;
+import uk.anbu.devnotes.markdown.code.datablock.DataResultStore;
 import uk.anbu.devnotes.markdown.code.datablock.ParameterRegistry;
+import uk.anbu.devnotes.markdown.code.datablock.QueryParameters;
 import uk.anbu.devnotes.markdown.code.datablock.YamlCodeblockConfig;
 import uk.anbu.devnotes.service.ConfigService;
 import uk.anbu.devnotes.service.DatasourceConfigResolver;
@@ -24,24 +29,17 @@ import uk.anbu.devnotes.service.EncryptionService;
 import uk.anbu.devnotes.service.ExchangeRateService;
 import uk.anbu.devnotes.types.CurrencyPair;
 import uk.anbu.devnotes.types.MarkdownFile;
-import uk.anbu.devnotes.util.FileBasedCache;
 
 import java.math.BigDecimal;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.text.DecimalFormat;
-import java.nio.file.Path;
 import java.sql.Blob;
-import java.sql.Date;
+import java.sql.Clob;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Timestamp;
-import java.sql.Types;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeParseException;
 import java.util.*;
+import javax.sql.DataSource;
 
 import static j2html.TagCreator.*;
 
@@ -81,111 +79,126 @@ public class DataBlockTranslator {
         String blockId = config.checksum(effectiveParams);
         log.debug("Computed block ID: {}", blockId);
         
-        var html = readCached(markdownFile, config, effectiveParams);
-        if (html.isPresent()) {
-            log.debug("Using cached output for block ID: {}", blockId);
-            return html;
+        var cached = DataResultStore.read(markdownFile, cacheKey(config, effectiveParams));
+        if (cached.isPresent()) {
+            log.debug("Using cached rows for block ID: {}", blockId);
+            return Optional.of(render(config, cached.get(), effectiveParams));
         }
 
         // Guard: if datasource has an encrypted password but no key is loaded, show warning
+        var locked = lockedDatasource(config);
+        if (locked.isPresent()) {
+            String returnUrl = markdownFile != null
+                    ? "/markdown?filename=" + URLEncoder.encode(markdownFile.fileName(), StandardCharsets.UTF_8)
+                    : null;
+            return Optional.of(buildEncKeyNeededBlock(locked.get(), returnUrl));
+        }
+
+        return queryAndRender(config, markdownFile, effectiveParams);
+    }
+
+    /** The name of the block's datasource, when its password cannot be decrypted yet. */
+    public Optional<String> lockedDatasource(YamlCodeblockConfig config) {
         String source = config.getSource();
-        if (source != null && !source.isEmpty()) {
-            String dataSourceName = source.contains("/") ? source.substring(source.lastIndexOf('/') + 1) : source;
-            if (dataSourceConfigResolver != null) {
-                ConfigService.DataSourceConfig ds = dataSourceConfigResolver.resolve(dataSourceName);
-                if (ds != null && EncryptionService.isEncrypted(ds.password())
-                        && !configService.isEncryptionKeySet()) {
-                    String returnUrl = markdownFile != null
-                            ? "/markdown?filename=" + URLEncoder.encode(markdownFile.fileName(), StandardCharsets.UTF_8)
-                            : null;
-                    return Optional.of(buildEncKeyNeededBlock(dataSourceName, returnUrl));
-                }
-            }
+        if (source == null || source.isEmpty() || dataSourceConfigResolver == null) {
+            return Optional.empty();
         }
-
-        return readAndCache(config, markdownFile, effectiveParams);
+        String dataSourceName = dataSourceName(source);
+        ConfigService.DataSourceConfig ds = dataSourceConfigResolver.resolve(dataSourceName);
+        return ds != null && EncryptionService.isEncrypted(ds.password()) && !configService.isEncryptionKeySet()
+                ? Optional.of(dataSourceName) : Optional.empty();
     }
 
-    /** Errors are not cached, so the query runs again once the cause has been fixed. */
-    private Optional<Node> readAndCache(YamlCodeblockConfig config, MarkdownFile markdownFile,
-                                        Map<String, Object> sharedParams) {
-        var rendered = directlyRead(config, markdownFile == null ? "" : markdownFile.fileName(), sharedParams);
-        if (rendered.cacheable()) {
-            saveNodeToCache(rendered.node(), markdownFile, config, sharedParams);
-        }
-        return Optional.of(rendered.node());
+    /** Source strings may be 'database/datasourceName' or just the name. */
+    private static String dataSourceName(String source) {
+        return source.substring(source.lastIndexOf('/') + 1);
     }
 
-    private record Rendered(Node node, boolean cacheable) {
-        static Rendered result(Node node) {
-            return new Rendered(node, true);
-        }
-
-        static Rendered error(Node node) {
-            return new Rendered(node, false);
-        }
-    }
-
-    private Rendered directlyRead(YamlCodeblockConfig config, String mdName, Map<String, Object> sharedParams) {
-        // Resolve datasource
-        String source = config.getSource();
-        if (source == null || source.isEmpty()) {
-            ContainerTag<?> err = div().withText("Error: 'source' not specified in data block (" + mdName + ").");
-            return Rendered.error(toHtmlBlock(err));
-        }
-
-        // allow source strings like 'database/datasourceName' or just the name
-        String dataSourceName = source.contains("/") ? source.substring(source.lastIndexOf('/') + 1) : source;
-
-        ConfigService.DataSourceConfig dsConfig = null;
-        if (dataSourceConfigResolver != null) {
-            dsConfig = dataSourceConfigResolver.resolve(dataSourceName);
-        }
-
-        if (dsConfig == null) {
-            ContainerTag<?> err = div()
-                    .withText("Error: DataSource '" + dataSourceName + "' not configured (" + mdName + ").");
-            return Rendered.error(toHtmlBlock(err));
-        }
-
-        // Extract query
-        String query = config.getQuery();
-        if (query == null || query.isEmpty()) {
-            ContainerTag<?> err = div().withText("Error: 'query' not specified in data block (" + mdName + ").");
-            return Rendered.error(toHtmlBlock(err));
-        }
-
-        // Extract options in a type-safe way
+    private int rowLimit(YamlCodeblockConfig config) {
         var options = config.getOptions();
         int limit = configService.getSqlMaxRows() == 0 ? 100 : configService.getSqlMaxRows();
-        limit = options == null || options.getRowLimit() == 0 ? limit : options.getRowLimit();
-        boolean maxRowsReached = false;
-        List<LinkedHashMap<String, Object>> rows;
+        return options == null || options.getRowLimit() == 0 ? limit : options.getRowLimit();
+    }
+
+    private String cacheKey(YamlCodeblockConfig config, Map<String, Object> sharedParams) {
+        return DataResultStore.key(config, sharedParams, rowLimit(config));
+    }
+
+    /** The rows cached for the block with these values, if any. */
+    public Optional<DataResult> cached(YamlCodeblockConfig config, MarkdownFile markdownFile,
+                                       Map<String, Object> sharedParams) {
+        return DataResultStore.read(markdownFile, cacheKey(config, sharedParams));
+    }
+
+    /**
+     * The block's rows, from the cache unless a refresh is asked for. The block must name a configured
+     * datasource and a query.
+     *
+     * @param readOnly run the query in a transaction that is read-only where the driver allows, and
+     *                 always rolled back
+     */
+    public DataResult fetch(YamlCodeblockConfig config, MarkdownFile markdownFile,
+                            Map<String, Object> sharedParams, boolean refresh, boolean readOnly) {
+        String key = cacheKey(config, sharedParams);
+        if (!refresh) {
+            var cached = DataResultStore.read(markdownFile, key);
+            if (cached.isPresent()) {
+                return cached.get();
+            }
+        }
+        var dsConfig = dataSourceConfigResolver.resolve(dataSourceName(config.getSource()));
+        int limit = rowLimit(config);
+        var queried = runQuery(dsConfig, config, limit + 1, sharedParams, readOnly);
+        var rows = queried.rows();
+        var truncated = rows.size() > limit;
+        var result = DataResult.of(queried.columns(), truncated ? rows.subList(0, limit) : rows, truncated);
+        DataResultStore.write(markdownFile, key, result);
+        return result;
+    }
+
+    /** Runs the query again. Errors are not cached, so it also runs again once the cause is fixed. */
+    private Optional<Node> queryAndRender(YamlCodeblockConfig config, MarkdownFile markdownFile,
+                                          Map<String, Object> sharedParams) {
+        String mdName = markdownFile == null ? "" : markdownFile.fileName();
+        String source = config.getSource();
+        if (source == null || source.isEmpty()) {
+            return errorText("Error: 'source' not specified in data block (" + mdName + ").");
+        }
+        String dataSourceName = dataSourceName(source);
+        if (dataSourceConfigResolver == null || dataSourceConfigResolver.resolve(dataSourceName) == null) {
+            return errorText("Error: DataSource '" + dataSourceName + "' not configured (" + mdName + ").");
+        }
+        if (config.getQuery() == null || config.getQuery().isEmpty()) {
+            return errorText("Error: 'query' not specified in data block (" + mdName + ").");
+        }
         try {
-            rows = buildDataRows(dsConfig, config, limit + 1, sharedParams);
-            if (rows.size() > limit) {
-                rows = rows.subList(0, limit);
-                maxRowsReached = true;
-            }
-            cleanNullColumns(rows);
-            if (rows.isEmpty() || rows.getFirst().isEmpty()) {
-                return Rendered.result(toHtmlBlock(span()));
-            }
+            return Optional.of(render(config, fetch(config, markdownFile, sharedParams, true, false),
+                    sharedParams));
         } catch (Exception e) {
-            return Rendered.error(errorBlock(config, mdName, sharedParams, e.getMessage(), dataSourceName));
+            return Optional.of(errorBlock(config, mdName, sharedParams, e.getMessage(), dataSourceName));
+        }
+    }
+
+    private static Optional<Node> errorText(String message) {
+        return Optional.of(toHtmlBlock(div().withText(message)));
+    }
+
+    private static Node render(YamlCodeblockConfig config, DataResult result, Map<String, Object> sharedParams) {
+        var rows = result.toRows();
+        boolean maxRowsReached = result.truncated();
+        cleanNullColumns(rows);
+        if (rows.isEmpty() || rows.getFirst().isEmpty()) {
+            return toHtmlBlock(span());
         }
 
         // If columns not provided, infer from first row
         var columns = readColumnsData(config, rows);
 
         if (columns.size() == 1 && config.isCombineSingleColumn()) {
-            return Rendered.result(combineIfSingleColumn(rows, maxRowsReached, config.checksum(sharedParams),
-                    sharedParams));
+            return combineIfSingleColumn(rows, maxRowsReached, config.checksum(sharedParams), sharedParams);
         }
 
-
-        HtmlBlock node = htmlFallbackTable(config, rows, maxRowsReached, sharedParams);
-        return Rendered.result(node);
+        return htmlFallbackTable(config, rows, maxRowsReached, sharedParams);
     }
 
     private static Node errorBlock(YamlCodeblockConfig config, String mdName,
@@ -209,64 +222,6 @@ public class DataBlockTranslator {
                     .withText("Block ID: " + checksum));
         return toHtmlBlock(wrapper);
     }
-
-    private static Optional<Node> readCached(MarkdownFile markdownFile, YamlCodeblockConfig config, Map<String, Object> sharedParams) {
-        try {
-            if (markdownFile != null) {
-                String checksum = config.checksum(sharedParams);
-                String baseFileName = markdownFile.fullPath().getFileName().toString();
-                String fileNameNoExt = baseFileName.replaceFirst("[.][^.]+$", "");
-                String generatedFileName = fileNameNoExt + "." + checksum + ".output";
-                Path outputFile = markdownFile.fullPath().getParent().resolve(generatedFileName);
-                if (outputFile.toFile().exists()) {
-                    // Use FileBasedCache helper to read and log
-                    // an unreadable file throws, and the query is run again
-                    String cached = Files.readString(outputFile);
-                    var html = new HtmlBlock();
-                    html.setLiteral(addMissingParams(cached, sharedParams));
-                    return Optional.of(html);
-                }
-            }
-        } catch (Exception e) {
-            log.error("Error checking data block cache", e);
-        }
-        return Optional.empty();
-    }
-
-    /**
-     * Combined single-column results used to be cached without their shared parameters, which broke
-     * Refresh. Adds them to such a file's content, keeping the cached result.
-     */
-    private static String addMissingParams(String cached, Map<String, Object> sharedParams) {
-        String combinedTable = "<table class=\"data-block-combined\"";
-        if (cached.contains("data-datablock-params") || !cached.contains(combinedTable)) {
-            return cached;
-        }
-        String attribute = " data-datablock-params=\""
-                + jsonStringify(sharedParams).replace("&", "&amp;").replace("\"", "&quot;") + "\"";
-        return cached.replace(combinedTable, combinedTable + attribute);
-    }
-
-    private void saveNodeToCache(Node node, MarkdownFile markdownFile, YamlCodeblockConfig config,
-                                 Map<String, Object> sharedParams) {
-        if (node == null || markdownFile == null || config == null) {
-            return;
-        }
-        if (!(node instanceof HtmlBlock)) {
-            return;
-        }
-        try {
-            String checksum = config.checksum(sharedParams);
-            String baseFileName = markdownFile.fullPath().getFileName().toString();
-            String fileNameNoExt = baseFileName.replaceFirst("[.][^.]+$", "");
-            String generatedFileName = fileNameNoExt + "." + checksum + ".output";
-            Path outputFile = markdownFile.fullPath().getParent().resolve(generatedFileName);
-            FileBasedCache.saveOutput(outputFile, ((HtmlBlock) node).getLiteral());
-        } catch (Exception e) {
-            log.error("Error saving data block cache", e);
-        }
-    }
-
 
     private static HtmlBlock combineIfSingleColumn(List<LinkedHashMap<String, Object>> rows,
                                                    boolean maxRowsReached, String checksum,
@@ -348,178 +303,99 @@ public class DataBlockTranslator {
         return columns;
     }
 
-    private List<LinkedHashMap<String, Object>> buildDataRows(ConfigService.DataSourceConfig dsConfig,
-                                                              YamlCodeblockConfig config, int limit,
-                                                              Map<String, Object> sharedParams) {
+    /** The shown columns, by name with their declared type, and the rows. */
+    private record Queried(Map<String, String> columns, List<LinkedHashMap<String, Object>> rows) {
+    }
+
+    private Queried runQuery(ConfigService.DataSourceConfig dsConfig, YamlCodeblockConfig config, int maxRows,
+                             Map<String, Object> sharedParams, boolean readOnly) {
+        var ds = dataSource(dsConfig);
+        if (!readOnly) {
+            return query(ds, config, maxRows, sharedParams);
+        }
+        try (var connection = ds.getConnection()) {
+            try {
+                connection.setReadOnly(true);
+            } catch (SQLException e) {
+                log.debug("The driver does not support read-only connections", e);
+            }
+            connection.setAutoCommit(false);
+            try {
+                return query(new SingleConnectionDataSource(connection, true), config, maxRows, sharedParams);
+            } finally {
+                connection.rollback();
+            }
+        } catch (SQLException e) {
+            throw new IllegalStateException(e.getMessage(), e);
+        }
+    }
+
+    private static DriverManagerDataSource dataSource(ConfigService.DataSourceConfig dsConfig) {
         DriverManagerDataSource ds = new DriverManagerDataSource();
         ds.setUrl(dsConfig.url());
         ds.setUsername(dsConfig.username());
         ds.setPassword(dsConfig.password());
+        return ds;
+    }
 
+    private static Queried query(DataSource ds, YamlCodeblockConfig config, int maxRows,
+                                 Map<String, Object> sharedParams) {
         var jdbcTemplate = new JdbcTemplate(ds);
-        if (limit > 0) {
-            jdbcTemplate.setMaxRows(limit);
+        if (maxRows > 0) {
+            jdbcTemplate.setMaxRows(maxRows);
         }
         var named = new NamedParameterJdbcTemplate(jdbcTemplate);
-
-        MapSqlParameterSource paramSource = buildParameterSource(config, sharedParams);
-
-        var rows = named.queryForStream(config.getQuery(), paramSource,
-                (rs, rowNum) -> rowAsMap(config, rs));
-        return rows.toList();
-    }
-
-    private MapSqlParameterSource buildParameterSource(YamlCodeblockConfig config, Map<String, Object> sharedParams) {
-        MapSqlParameterSource params = new MapSqlParameterSource();
-        // First, add YAML-local parameters (they take precedence)
-        if (config != null && config.getParameters() != null && !config.getParameters().isEmpty()) {
-            for (Map.Entry<String, YamlCodeblockConfig.SqlParameter> e : config.getParameters().entrySet()) {
-                String name = e.getKey();
-                YamlCodeblockConfig.SqlParameter p = e.getValue();
-                if (p == null) {
-                    continue;
-                }
-                Object rawValue = p.getValue();
-                String type = p.getType();
-                try {
-                    Object coerced = coerceParameterValue(rawValue, type);
-                    int sqlType = mapTypeToSqlType(type);
-                    if (sqlType != Types.OTHER) {
-                        params.addValue(name, coerced, sqlType);
-                    } else {
-                        params.addValue(name, coerced);
-                    }
-                } catch (Exception ex) {
-                    // if coercion failed, fall back to string representation
-                    params.addValue(name, rawValue == null ? null : rawValue.toString());
+        ResultSetExtractor<Queried> extractor = rs -> {
+            var meta = rs.getMetaData();
+            var columns = new LinkedHashMap<String, String>();
+            for (int i = 1; i <= meta.getColumnCount(); i++) {
+                if (isShown(config, meta.getColumnLabel(i))) {
+                    columns.put(meta.getColumnLabel(i), DataResult.typeOfSql(meta.getColumnType(i)));
                 }
             }
-        }
-
-        // Merge shared parameters from the registry
-        for (Map.Entry<String, Object> se : sharedParams.entrySet()) {
-            String name = se.getKey();
-            Object rawValue = se.getValue();
-            try {
-                // Allow registry (shared) values to override YAML-local parameters
-                params.addValue(name, rawValue);
-            } catch (Exception ex) {
-                params.addValue(name, rawValue == null ? null : rawValue.toString());
+            var rows = new ArrayList<LinkedHashMap<String, Object>>();
+            while (rs.next()) {
+                // lobs can only be read while the connection is open
+                rows.add(readLobs(rowAsMap(config, rs)));
             }
-        }
-
-        return params;
-    }
-
-    private static Object coerceParameterValue(Object rawValue, String type) {
-        if (rawValue == null) return null;
-        if (type == null || type.isBlank()) return rawValue;
-        String t = type.trim().toLowerCase(Locale.ROOT);
-        if (rawValue instanceof Number) {
-            var n = (Number) rawValue;
-            switch (t) {
-                case "int":
-                case "integer":
-                case "short":
-                case "tinyint":
-                    return n.intValue();
-                case "long":
-                case "bigint":
-                    return n.longValue();
-                case "double":
-                case "float":
-                case "real":
-                    return n.doubleValue();
-                case "bigdecimal":
-                case "decimal":
-                    return BigDecimal.valueOf(n.doubleValue());
-                default:
-                    return rawValue;
-            }
-        }
-        String s = rawValue.toString();
-        switch (t) {
-            case "int":
-            case "integer":
-            case "short":
-            case "tinyint":
-                return Integer.parseInt(s);
-            case "long":
-            case "bigint":
-                return Long.parseLong(s);
-            case "double":
-            case "float":
-            case "real":
-                return Double.parseDouble(s);
-            case "bigdecimal":
-            case "decimal":
-                return new BigDecimal(s);
-            case "boolean":
-            case "bool":
-                return Boolean.parseBoolean(s);
-            case "string":
-            case "varchar":
-            case "text":
-                return s;
-            case "date":
-                try {
-                    LocalDate ld = LocalDate.parse(s);
-                    return Date.valueOf(ld);
-                } catch (DateTimeParseException ex) {
-                    throw new IllegalArgumentException("Invalid date format for parameter: " + s);
-                }
-            case "timestamp":
-            case "datetime":
-                try {
-                    // Try parse as LocalDateTime first, then LocalDate
-                    LocalDateTime ldt = LocalDateTime.parse(s);
-                    return Timestamp.valueOf(ldt);
-                } catch (DateTimeParseException ex) {
-                    try {
-                        LocalDate ld2 = LocalDate.parse(s);
-                        return Timestamp.valueOf(ld2.atStartOfDay());
-                    } catch (DateTimeParseException ex2) {
-                        throw new IllegalArgumentException("Invalid timestamp format for parameter: " + s);
-                    }
-                }
-            default:
-                return rawValue;
-        }
-    }
-
-    private static int mapTypeToSqlType(String type) {
-        if (type == null || type.isBlank()) return Types.OTHER;
-        String t = type.trim().toLowerCase(Locale.ROOT);
-        return switch (t) {
-            case "int", "integer", "short", "tinyint" -> Types.INTEGER;
-            case "long", "bigint" -> Types.BIGINT;
-            case "double", "float", "real" -> Types.DOUBLE;
-            case "bigdecimal", "decimal" -> Types.DECIMAL;
-            case "boolean", "bool" -> Types.BOOLEAN;
-            case "string", "varchar", "text" -> Types.VARCHAR;
-            case "date" -> Types.DATE;
-            case "timestamp", "datetime" -> Types.TIMESTAMP;
-            case "blob" -> Types.BLOB;
-            default -> Types.OTHER;
+            return new Queried(columns, rows);
         };
+        return named.query(config.getQuery(), QueryParameters.source(config, sharedParams), extractor);
+    }
+
+    private static LinkedHashMap<String, Object> readLobs(LinkedHashMap<String, Object> row) {
+        row.replaceAll((column, value) -> {
+            try {
+                if (value instanceof Blob blob) {
+                    return new BlobSize(blob.length());
+                }
+                if (value instanceof Clob clob) {
+                    return clob.getSubString(1, (int) Math.min(clob.length(), Integer.MAX_VALUE));
+                }
+                return value;
+            } catch (SQLException e) {
+                throw new IllegalStateException(e.getMessage(), e);
+            }
+        });
+        return row;
+    }
+
+    /** Whether the block's column settings let the column be shown. */
+    private static boolean isShown(YamlCodeblockConfig config, String column) {
+        if (config.getColumnsToExclude().stream().anyMatch(column::equalsIgnoreCase)) {
+            return false;
+        }
+        var selected = config.getOptions() == null ? null : config.getOptions().getColumns();
+        return selected == null || selected.stream().anyMatch(column::equalsIgnoreCase);
     }
 
     private static LinkedHashMap<String, Object> rowAsMap(YamlCodeblockConfig config,
                                                           ResultSet rs) throws SQLException {
         var map = new LinkedHashMap<String, Object>();
         var meta = rs.getMetaData();
-        var columnsToExclude = config.getColumnsToExclude().stream()
-                .map(String::toUpperCase)
-                .toList();
-        var columnsToSelect = config.getOptions() != null && config.getOptions().getColumns() != null
-                ? config.getOptions().getColumns().stream().map(String::toUpperCase).toList()
-                : null;
         for (int i = 1; i <= meta.getColumnCount(); i++) {
             String columnName = meta.getColumnLabel(i);
-            if (columnsToExclude.contains(columnName.toUpperCase())) {
-                continue;
-            }
-            if (columnsToSelect != null && !columnsToSelect.contains(columnName.toUpperCase())) {
+            if (!isShown(config, columnName)) {
                 continue;
             }
 
@@ -646,14 +522,29 @@ public class DataBlockTranslator {
         }
     }
 
+    /** How one value is shown: its text, and the CSS class and tooltip of its cell, if any. */
+    public record Cell(String text, String cssClass, String title) {
+    }
+
     private static TdTag createTdTag(String col, Map<String, Object> row,
                                       Map<String, YamlCodeblockConfig.ColumnFormatConfig> columnFormats) {
-        Object v = row.get(col);
+        var cell = cell(col, row.get(col), columnFormats);
+        var tag = td().withText(cell.text());
+        if (cell.cssClass() != null) {
+            tag.withClass(cell.cssClass());
+        }
+        if (cell.title() != null) {
+            tag.attr("title", cell.title());
+        }
+        return tag;
+    }
 
+    public static Cell cell(String col, Object v,
+                            Map<String, YamlCodeblockConfig.ColumnFormatConfig> columnFormats) {
         // Currency-symbol column conversion
         Optional<String> targetCurrency = resolveTargetCurrency(col);
         if (targetCurrency.isPresent() && v != null && !v.toString().isBlank()) {
-            return convertAndRenderCurrencyCell(v.toString(), targetCurrency.get(), col, columnFormats);
+            return currencyCell(v.toString(), targetCurrency.get(), col, columnFormats);
         }
 
         boolean dataIsNumber = false;
@@ -673,18 +564,7 @@ public class DataBlockTranslator {
                 dataCellText = String.format("%,.2f", ((Number) v).doubleValue());
             }
         }
-        if (v instanceof Blob blob) {
-            try {
-                dataCellText = String.format("<blob, %d bytes>", blob.length());
-            } catch (SQLException e) {
-                dataCellText = "<blob>";
-            }
-        }
-        var dataCell = td().withText(dataCellText);
-        if (dataIsNumber) {
-            dataCell.withClass("data-block-number");
-        }
-        return dataCell;
+        return new Cell(dataCellText, dataIsNumber ? "data-block-number" : null, null);
     }
 
     /**
@@ -712,7 +592,7 @@ public class DataBlockTranslator {
      *
      * <p>Returns an empty {@link Optional} when the value is malformed, the source ISO code is
      * unknown, or no exchange rate is configured for the pair.  Shared by both the HTML renderer
-     * and the Excel export path so both surfaces apply identical conversion logic.
+     * the data page API and the Excel export path so both surfaces apply identical conversion logic.
      */
     public static Optional<BigDecimal> convertCurrencyValue(String rawValue, String targetCurrency) {
         if (rawValue == null || rawValue.isBlank()) return Optional.empty();
@@ -737,61 +617,46 @@ public class DataBlockTranslator {
         return rate.map(r -> amount.multiply(BigDecimal.valueOf(r)));
     }
 
-    private static TdTag convertAndRenderCurrencyCell(String rawValue, String targetCurrency,
-                                                      String col,
-                                                      Map<String, YamlCodeblockConfig.ColumnFormatConfig> columnFormats) {
-        // 1. Split on first space
-        int spaceIdx = rawValue.indexOf(' ');
-        if (spaceIdx <= 0 || spaceIdx == rawValue.length() - 1) {
-            return td().withClass("data-block-currency-error").withText(rawValue);
-        }
-        String srcCurrency = rawValue.substring(0, spaceIdx).trim().toUpperCase();
-        String amountStr = rawValue.substring(spaceIdx + 1).trim();
-
-        if (!CurrencyCodes.isValidCurrencyCode(srcCurrency)) {
-            return td().withClass("data-block-currency-error").withText(rawValue);
+    private static Cell currencyCell(String rawValue, String targetCurrency, String col,
+                                     Map<String, YamlCodeblockConfig.ColumnFormatConfig> columnFormats) {
+        var converted = convertCurrencyValue(rawValue, targetCurrency);
+        if (converted.isEmpty()) {
+            var source = sourceCurrency(rawValue);
+            return source.isPresent()
+                    ? new Cell(rawValue, "data-block-no-rate",
+                            "No exchange rate configured for " + source.get() + "/" + targetCurrency)
+                    : new Cell(rawValue, "data-block-currency-error", null);
         }
 
-        // 2. Parse amount as BigDecimal (supports negatives)
-        BigDecimal amount;
-        try {
-            amount = new BigDecimal(amountStr);
-        } catch (NumberFormatException e) {
-            return td().withClass("data-block-currency-error").withText(rawValue);
-        }
-
-        // 3. Same currency – no conversion needed
-        BigDecimal converted;
-        if (srcCurrency.equals(targetCurrency)) {
-            converted = amount;
-        } else {
-            // 4. Look up exchange rate
-            Optional<Double> rate = ExchangeRates.getExchangeRate(new CurrencyPair(srcCurrency, targetCurrency));
-            if (rate.isEmpty()) {
-                String tooltip = "No exchange rate configured for " + srcCurrency + "/" + targetCurrency;
-                return td().withClass("data-block-no-rate")
-                        .attr("title", tooltip)
-                        .withText(rawValue);
-            }
-            converted = amount.multiply(BigDecimal.valueOf(rate.get()));
-        }
-
-        // 5. Apply number-format from columnFormats if present
+        // Apply number-format from columnFormats if present
         YamlCodeblockConfig.ColumnFormatConfig fmt = findFormatConfig(col, columnFormats);
         String formatted;
         if (fmt != null && fmt.getNumberFormat() != null && !fmt.getNumberFormat().isBlank()) {
             try {
-                formatted = new DecimalFormat(fmt.getNumberFormat()).format(converted.doubleValue());
+                formatted = new DecimalFormat(fmt.getNumberFormat()).format(converted.get().doubleValue());
             } catch (Exception e) {
                 log.warn("Invalid number-format '{}' for column '{}': {}", fmt.getNumberFormat(), col, e.getMessage());
-                formatted = new DecimalFormat("#,##0.00").format(converted.doubleValue());
+                formatted = new DecimalFormat("#,##0.00").format(converted.get().doubleValue());
             }
         } else {
-            formatted = new DecimalFormat("#,##0.00").format(converted.doubleValue());
+            formatted = new DecimalFormat("#,##0.00").format(converted.get().doubleValue());
         }
+        return new Cell(formatted, "data-block-number", null);
+    }
 
-        // 6. Return td with class data-block-number
-        return td().withClass("data-block-number").withText(formatted);
+    /** The currency of a well formed {@code "ISO amount"} value. */
+    private static Optional<String> sourceCurrency(String rawValue) {
+        int spaceIdx = rawValue.indexOf(' ');
+        if (spaceIdx <= 0 || spaceIdx == rawValue.length() - 1) {
+            return Optional.empty();
+        }
+        String currency = rawValue.substring(0, spaceIdx).trim().toUpperCase();
+        try {
+            new BigDecimal(rawValue.substring(spaceIdx + 1).trim());
+        } catch (NumberFormatException e) {
+            return Optional.empty();
+        }
+        return CurrencyCodes.isValidCurrencyCode(currency) ? Optional.of(currency) : Optional.empty();
     }
 
     /**
@@ -850,14 +715,8 @@ public class DataBlockTranslator {
         if (dsConfig == null) {
             throw new IllegalArgumentException("DataSource '" + dataSourceName + "' not configured.");
         }
-        DriverManagerDataSource ds = new DriverManagerDataSource();
-        ds.setUrl(dsConfig.url());
-        ds.setUsername(dsConfig.username());
-        ds.setPassword(dsConfig.password());
-
-        var jdbcTemplate = new JdbcTemplate(ds);
-        var named = new NamedParameterJdbcTemplate(jdbcTemplate);
-        MapSqlParameterSource paramSource = buildParameterSource(config, sharedParams);
+        var named = new NamedParameterJdbcTemplate(new JdbcTemplate(dataSource(dsConfig)));
+        var paramSource = QueryParameters.source(config, sharedParams);
         return named.query(config.getQuery(), paramSource, extractor);
     }
 
@@ -867,25 +726,17 @@ public class DataBlockTranslator {
         ObjectMapper yamlMapper = new ObjectMapper(new YAMLFactory());
         try {
             YamlCodeblockConfig config = yamlMapper.readValue(dataConfig, YamlCodeblockConfig.class);
-            return readAndCache(config, markdownFile, sharedParams);
+            return queryAndRender(config, markdownFile, sharedParams);
         } catch (Exception e) {
             ContainerTag<?> err = div().withText("Error parsing data block YAML for refresh: " + e.getMessage());
             return Optional.of(toHtmlBlock(err));
         }
     }
 
-    /** Deletes the on-disk cache file for the given checksum, if it exists. */
-    public static void deleteCache(MarkdownFile markdownFile, String checksum) {
-        if (markdownFile == null || checksum == null) return;
-        try {
-            var baseFileName = markdownFile.fullPath().getFileName().toString();
-            var fileNameNoExt = baseFileName.replaceFirst("[.][^.]+$", "");
-            var cacheFile = markdownFile.fullPath().getParent()
-                    .resolve(fileNameNoExt + "." + checksum + ".output");
-            Files.deleteIfExists(cacheFile);
-        } catch (Exception e) {
-            log.warn("Could not delete data block cache for checksum {}", checksum, e);
-        }
+    /** Deletes the block's cached rows, if any. */
+    public void deleteCache(MarkdownFile markdownFile, YamlCodeblockConfig config,
+                            Map<String, Object> sharedParams) {
+        DataResultStore.delete(markdownFile, cacheKey(config, sharedParams));
     }
 
     public static String reconstructFence(FencedCodeBlock fcb) {

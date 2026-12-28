@@ -15,8 +15,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import uk.anbu.devnotes.markdown.code.DataBlockTranslator;
-import uk.anbu.devnotes.markdown.code.ParameterBlockTranslator;
+import uk.anbu.devnotes.markdown.code.datablock.DataBlocks;
 import uk.anbu.devnotes.markdown.code.datablock.ParameterRegistry;
+import uk.anbu.devnotes.markdown.code.datablock.QueryParameters;
 import uk.anbu.devnotes.markdown.code.datablock.YamlCodeblockConfig;
 import uk.anbu.devnotes.service.ConfigService;
 import uk.anbu.devnotes.service.DatasourceConfigResolver;
@@ -31,10 +32,8 @@ import java.nio.file.attribute.FileTime;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -93,17 +92,11 @@ public class DataBlockRefreshController {
             Parser parser = Parser.builder().build();
             Node document = parser.parse(content);
 
-            for (Node node = document.getFirstChild(); node != null; node = node.getNext()) {
-                if (node instanceof FencedCodeBlock fcb) {
-                    String info = fcb.getInfo();
-                    if (info != null && info.trim().equals("data")) {
-                        var textHtml =
-                            constructResponseOfDatablock(fcb, datablockId.get().toString(), mdFile,
-                                checksumParams);
-                        if (textHtml != null) {
-                            return textHtml;
-                        }
-                    }
+            for (var block : DataBlocks.read(document, Map.of())) {
+                var textHtml = constructResponseOfDatablock(block.fence(), datablockId.get().toString(), mdFile,
+                    checksumParams);
+                if (textHtml != null) {
+                    return textHtml;
                 }
             }
 
@@ -216,34 +209,22 @@ public class DataBlockRefreshController {
 
             var mdFile = new MarkdownFile(Path.of(configService.getDocsDirectory()), markdownFileStr.get());
 
-            // Walk fence blocks in order, accumulating parameter blocks before the target data block.
-            // As when the page is rendered, the page's URL parameters go in first, so they take precedence.
-            var registry = new ParameterRegistry();
-            seedUrlParams(registry, body.get("urlParams"));
+            // As when the page is rendered, the page's URL parameters take precedence over parameter blocks
             FencedCodeBlock matchedFcb = null;
+            YamlCodeblockConfig matchedConfig = null;
             Map<String, Object> sharedParams = null;
 
-            var fencedBlocks = collectFencedCodeBlocks(document);
-            for (var fcb : fencedBlocks) {
-                String info = fcb.getInfo() == null ? "" : fcb.getInfo().trim();
-                if ("parameter".equals(info)) {
-                    new ParameterBlockTranslator(registry).renderParameterBlock(fcb.getLiteral());
-                } else if ("data".equals(info)) {
-                    // Build shared params at this point (including exchange-rate version)
-                    var params = new LinkedHashMap<>(registry.getAll());
-                    params.put("__exchangeRatesVersion", exchangeRateService.getVersion());
-                    try {
-                        YamlCodeblockConfig config = yamlMapper.readValue(fcb.getLiteral(), YamlCodeblockConfig.class);
-
-                        var checksums = candidateChecksums(config, params);
-                        if (checksums.contains(blockId.get())) {
-                            matchedFcb = fcb;
-                            sharedParams = params;
-                            break;
-                        }
-                    } catch (Exception ex) {
-                        log.debug("Could not parse data block YAML during edit search", ex);
-                    }
+            for (var block : DataBlocks.read(document, queryParams(body.get("urlParams")))) {
+                if (block.config() == null) {
+                    continue;
+                }
+                var params = new LinkedHashMap<>(block.sharedParams());
+                params.put(QueryParameters.EXCHANGE_RATES_VERSION, exchangeRateService.getVersion());
+                if (candidateChecksums(block.config(), params).contains(blockId.get())) {
+                    matchedFcb = block.fence();
+                    matchedConfig = block.config();
+                    sharedParams = params;
+                    break;
                 }
             }
 
@@ -252,8 +233,10 @@ public class DataBlockRefreshController {
                 return ResponseEntity.status(HttpStatus.NOT_FOUND).body("blockId not found in file");
             }
 
-            // Delete the old cache file
-            DataBlockTranslator.deleteCache(mdFile, blockId.get());
+            var resolver = (DatasourceConfigResolver) configService::getDataSourceConfig;
+            var translator = new DataBlockTranslator(resolver, configService, new ParameterRegistry(),
+                    exchangeRateService);
+            translator.deleteCache(mdFile, matchedConfig, sharedParams);
 
             // Replace the fence block in the raw markdown
             String oldFence = DataBlockTranslator.reconstructFence(matchedFcb);
@@ -271,9 +254,6 @@ public class DataBlockRefreshController {
                     .atZone(ZoneId.systemDefault()).toLocalDateTime().withNano(0).format(TS_FMT);
 
             // Re-render with re-derived shared params
-            var resolver = (DatasourceConfigResolver) configService::getDataSourceConfig;
-            var freshRegistry = new ParameterRegistry();
-            var translator = new DataBlockTranslator(resolver, configService, freshRegistry, exchangeRateService);
             var rendered = translator.renderDataBlockFreshFromYaml(safeNewContent, mdFile, sharedParams);
 
             if (rendered.isPresent() && rendered.get() instanceof org.commonmark.node.HtmlBlock hb) {
@@ -296,30 +276,17 @@ public class DataBlockRefreshController {
         }
     }
 
-    private static void seedUrlParams(ParameterRegistry registry, Object urlParams) {
+    private static Map<String, Object> queryParams(Object urlParams) {
+        var params = new LinkedHashMap<String, Object>();
         if (urlParams instanceof Map<?, ?> map) {
             map.forEach((key, value) -> {
                 // these two address the page itself and are not query parameters
                 if (value != null && !"filename".equals(key) && !"edit".equals(key)) {
-                    registry.put(key.toString(), value.toString());
+                    params.put(key.toString(), value.toString());
                 }
             });
         }
-    }
-
-    private static List<FencedCodeBlock> collectFencedCodeBlocks(Node root) {
-        var result = new ArrayList<FencedCodeBlock>();
-        collectFencedCodeBlocks(root, result);
-        return result;
-    }
-
-    private static void collectFencedCodeBlocks(Node node, List<FencedCodeBlock> out) {
-        for (var current = node.getFirstChild(); current != null; current = current.getNext()) {
-            if (current instanceof FencedCodeBlock fcb) {
-                out.add(fcb);
-            }
-            collectFencedCodeBlocks(current, out);
-        }
+        return params;
     }
 
     private static Set<String> candidateChecksums(YamlCodeblockConfig config,

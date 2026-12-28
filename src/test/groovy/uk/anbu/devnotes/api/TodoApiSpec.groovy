@@ -91,13 +91,14 @@ class TodoApiSpec extends Specification {
         call("POST", "/api/v1/todos", [summary: "x"], [Origin: "https://example.com"]).statusCode() == 403
     }
 
-    def "the OpenAPI document describes the API and nothing else"() {
+    def "the OpenAPI document describes the todo and data page APIs and nothing else"() {
         when:
         def document = json(call("GET", "/v3/api-docs"))
 
         then:
         document.info.title == "devnotes"
-        document.paths.keySet() == ["/api/v1/todos", "/api/v1/todos/{id}"] as Set
+        document.paths.keySet() == ["/api/v1/todos", "/api/v1/todos/{id}", "/api/v1/data-pages",
+                                    "/api/v1/data-pages/page", "/api/v1/data-pages/results"] as Set
         document.paths["/api/v1/todos"].keySet() == ["get", "post"] as Set
         document.paths["/api/v1/todos/{id}"].keySet() == ["get", "patch", "delete"] as Set
         document.paths["/api/v1/todos"].post.requestBody.content["application/json"].schema["\$ref"].endsWith("/NewTodo")

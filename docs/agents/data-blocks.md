@@ -19,10 +19,9 @@ column-formats:               # optional per-column display formats
     number-format: "0.00000"
 ```
 
-Results are cached to `<filename>.<checksum>.output` files alongside the markdown source.
-The checksum covers the query, parameters, shared parameter registry state, `column-formats`,
-and the current `__exchangeRatesVersion` (last-modified epoch millis of `exchange-rates.yaml`),
-so any rate change automatically invalidates the cache.
+A query's rows are cached as JSON and the HTML is built from them on each view; see
+[data-api.md](data-api.md#cached-rows). The block id (`data-datablock-id`) is a checksum of the
+config (without `name` and `description`), the shared parameters and `__exchangeRatesVersion`.
 
 ## Currency-Symbol Column Conversion
 
@@ -51,18 +50,15 @@ code (e.g. `GBP 200`, `EUR 1234.56`).  Negative amounts are supported.
 
 Column headers are displayed as-is, including the symbol prefix.
 
-**Cache invalidation:** `DataBlockTranslator` always injects `__exchangeRatesVersion`
-(`ExchangeRateService.getVersion()` - the last-modified epoch millis of `exchange-rates.yaml`)
-into the shared-params copy before computing the checksum.  Saving a rate via
-`ExchangeRateService.addRate` / `deleteRate` rewrites the file, changing `lastModified`,
-which changes the checksum, which causes a cache miss on the next page render.
+**Rate changes:** conversion happens when the HTML is built, so a new rate shows on the next view
+without running the query. The rates version is part of the block id only.
 
 **Key files:**
 
 | File | Role |
 |---|---|
 | `markdown/code/DataBlockTranslator.resolveTargetCurrency` | Maps column prefix to target ISO code |
-| `markdown/code/DataBlockTranslator.convertAndRenderCurrencyCell` | Performs lookup and formats the cell |
+| `markdown/code/DataBlockTranslator.currencyCell` | Performs lookup and formats the cell |
 | `cash/ExchangeRates.java` | Static in-memory rate map; `getExchangeRate` derives cross-rates |
 | `service/ExchangeRateService.java` | Loads/saves `exchange-rates.yaml`; drives `ExchangeRates` mutations |
 | `static/css/style.css` | `.data-block-no-rate` (amber) and `.data-block-currency-error` (red) classes |

@@ -1,8 +1,6 @@
 package uk.anbu.devnotes.controller;
 
 import uk.anbu.devnotes.util.DocsPaths;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.poi.ss.usermodel.Cell;
@@ -12,8 +10,6 @@ import org.apache.poi.ss.usermodel.IndexedColors;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.xssf.streaming.SXSSFSheet;
 import org.apache.poi.xssf.streaming.SXSSFWorkbook;
-import org.commonmark.node.FencedCodeBlock;
-import org.commonmark.node.Node;
 import org.commonmark.parser.Parser;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.ResultSetExtractor;
@@ -22,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import uk.anbu.devnotes.markdown.code.DataBlockTranslator;
+import uk.anbu.devnotes.markdown.code.datablock.DataBlocks;
 import uk.anbu.devnotes.markdown.code.datablock.ParameterRegistry;
 import uk.anbu.devnotes.markdown.code.datablock.YamlCodeblockConfig;
 import uk.anbu.devnotes.service.ConfigService;
@@ -41,9 +38,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
-import java.util.stream.Stream;
 
 import static jakarta.servlet.http.HttpServletResponse.SC_BAD_REQUEST;
 import static jakarta.servlet.http.HttpServletResponse.SC_FORBIDDEN;
@@ -57,7 +52,6 @@ public class DataBlockExportController {
 
     private final ConfigService configService;
     private final ExchangeRateService exchangeRateService;
-    private final ObjectMapper yamlMapper = new ObjectMapper(new YAMLFactory());
 
     public DataBlockExportController(ConfigService configService, ExchangeRateService exchangeRateService) {
         this.configService = configService;
@@ -154,30 +148,14 @@ public class DataBlockExportController {
         return DocsPaths.resolve(Paths.get(configService.getDocsDirectory()), markdownFileStr);
     }
 
-    /**
-     * Walks every top-level node in the parsed markdown document, keeps only
-     * {@code ```data} fenced blocks, parses each as {@link YamlCodeblockConfig}, and returns
-     * the first one whose checksum matches {@code datablockId}.
-     */
+    /** The first data block, anywhere in the page, whose checksum matches {@code datablockId}. */
     private Optional<YamlCodeblockConfig> findDataBlockConfig(Path mdPath, String datablockId,
                                                                Map<String, Object> params) throws IOException {
         var document = Parser.builder().build().parse(Files.readString(mdPath));
-        return Stream.iterate(document.getFirstChild(), Objects::nonNull, Node::getNext)
-                .filter(FencedCodeBlock.class::isInstance)
-                .map(FencedCodeBlock.class::cast)
-                .filter(fcb -> fcb.getInfo() != null && "data".equals(fcb.getInfo().trim()))
-                .flatMap(fcb -> parseConfig(fcb.getLiteral()).stream())
-                .filter(config -> datablockId.equals(config.checksum(params)))
+        return DataBlocks.read(document, Map.of()).stream()
+                .map(DataBlocks.DataBlock::config)
+                .filter(config -> config != null && datablockId.equals(config.checksum(params)))
                 .findFirst();
-    }
-
-    private Optional<YamlCodeblockConfig> parseConfig(String yaml) {
-        try {
-            return Optional.of(yamlMapper.readValue(yaml, YamlCodeblockConfig.class));
-        } catch (Exception e) {
-            log.debug("Skipping un-parseable data block", e);
-            return Optional.empty();
-        }
     }
 
     // ── Security ──────────────────────────────────────────────────────────────

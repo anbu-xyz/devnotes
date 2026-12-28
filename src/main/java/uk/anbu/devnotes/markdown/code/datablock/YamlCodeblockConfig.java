@@ -21,6 +21,11 @@ import java.security.NoSuchAlgorithmException;
 @Slf4j
 @Data
 public class YamlCodeblockConfig {
+    // for the data page API; left out of the checksum, so adding them keeps a block's id
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private String name;
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private String description;
     private String source;
     private String query;
     private String header;
