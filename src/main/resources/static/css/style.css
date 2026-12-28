@@ -92,6 +92,10 @@ pre:has(> code.language-hidden-parameter) {
     display: none;
 }
 
+pre:has(> code.language-hidden-excalidraw) {
+    display: none;
+}
+
 pre:has(> code.language-hidden-mermaid) {
     display: none;
 }

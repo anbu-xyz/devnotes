@@ -47,6 +47,7 @@
             window.dispatchEvent(new CustomEvent('mermaidReady'));
         </script>
         <script src="/js/slides.js"></script>
+        <script src="/js/slides-print.js"></script>
         <script>
             document.addEventListener('DOMContentLoaded', function () {
                 htmx.trigger('#hiddenSlidesButton', 'click');

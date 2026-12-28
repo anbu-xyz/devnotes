@@ -64,6 +64,18 @@ html, body.slides-page {
     color: #111827;
 }
 
+/* style.css colours headings for a dark page, which cannot be read on a light slide */
+.slide-deck[data-theme="default"] .slide :is(h1, h2, h3, h4, h5, h6),
+.slide-deck[data-theme="light"] .slide :is(h1, h2, h3, h4, h5, h6) {
+    color: inherit;
+}
+
+/* table headings have a dark background on every theme */
+.slide-deck[data-theme="default"] .slide th,
+.slide-deck[data-theme="light"] .slide th {
+    color: #f0f0f0;
+}
+
 /* ── Speaker notes ─────────────────────────────────────────────────────────── */
 
 .slide-notes {
@@ -240,4 +252,76 @@ html, body.slides-page {
 .slide .mermaid rect.background {
     background: transparent !important;
     fill: transparent !important;
+}
+
+/* ── Printing / PDF export ─────────────────────────────────────────────────── */
+/* slides-print.js adds .printing to <html> before it measures the slides, so these
+   are ordinary rules and not inside @media print. One page is 1280 x 720. */
+
+@page {
+    size: 1280px 720px;
+    margin: 0;
+}
+
+html.printing,
+html.printing body.slides-page {
+    height: auto;
+    overflow: visible;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+}
+
+html.printing #slidesContainer,
+html.printing .slide-deck {
+    width: 1280px;
+    height: auto;
+    overflow: visible;
+}
+
+html.printing body > :not(#slidesContainer),
+html.printing .slide-navigation,
+html.printing .slide-notes,
+html.printing .slide button,
+html.printing .mz-buttons {
+    display: none !important;
+}
+
+html.printing .slide {
+    display: flex;
+    position: relative;
+    inset: auto;
+    width: 1280px;
+    height: 720px;
+    overflow: hidden;
+    break-after: page;
+}
+
+html.printing .slide:last-of-type {
+    break-after: auto;
+}
+
+/* what scrolls on screen is shown in full, then the whole slide is shrunk to fit */
+html.printing .slide-content,
+html.printing .slide pre,
+html.printing .slide .mermaid,
+html.printing .slide .mz-scroll {
+    max-height: none;
+    overflow: visible;
+}
+
+html.printing .slide .mz-scroll {
+    margin-top: 0;
+}
+
+/* as wide as its widest table, so that it stays centred and is measured in full */
+html.printing .slide-content {
+    min-width: min-content;
+}
+
+/* screen limits are relative to the window, which is not the size of the page */
+html.printing .slide .mermaid svg,
+html.printing .slide .excalidraw-block svg,
+html.printing .slide img {
+    max-width: 100%;
+    max-height: 528px !important;
 }

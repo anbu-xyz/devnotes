@@ -104,10 +104,23 @@ which loads `slides.css` + `slides.js` and fires an HTMX trigger to load `slides
 keyboard navigation (`←↑`/`→↓Space`), note toggle (`n`), fullscreen (`f`), and wires the
 nav bar buttons.
 
+### Export to PDF
+
+The **PDF** button (or Ctrl+P) prints the deck through the browser; choose "Save as PDF". There is no
+server-side PDF generation.
+
+- One 1280×720 page per slide with the on-screen theme. Speaker notes and buttons are left out.
+- `slides-print.js` adds `.printing` to `<html>`, shows every slide and shrinks (`zoom`) any whose content
+  does not fit, including code that only scrolls on screen.
+- The button first waits (up to 10 s) for diagrams, images and fonts. Ctrl+P does not wait.
+- Mermaid and Excalidraw stay vector; zoomed Mermaid diagrams are printed at 100%.
+- Tested in Chromium only (`SlidesPdfIT`).
+
 **Key files:**
 
 | File | Role |
 |---|---|
+| `static/js/slides-print.js` | `window.SlidesPrint` - `ready`, `prepare`, `restore`, `print` |
 | `types/DeckMetadata.java` | Record: `theme`, `paginate`, `headingDivider`, `background`, `cssClass`, `lang`; `from(FrontMatter)` factory |
 | `types/SlideMetadata.java` | Record: `title`, `cssClass`, `background`, `notes`, `layout`; `tryParse(String)` using Jackson YAML |
 | `types/Slide.java` | Record: `slideIndex`, `rawMarkdown`, `metadata`, `speakerNotes` |

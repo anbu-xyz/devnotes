@@ -18,6 +18,8 @@
         <button id="nextSlide" class="slide-nav-btn" title="Next slide (→ ↓ Space)">&#8250;</button>
         <button id="toggleNotes" class="slide-nav-btn" title="Toggle speaker notes (n)">Notes</button>
         <button id="toggleFullscreen" class="slide-nav-btn" title="Fullscreen (f)">⛶</button>
+        <button id="exportPdf" class="slide-nav-btn" title="Save as PDF (opens the print dialog)"
+                onclick="this.blur(); window.SlidesPrint.print()">PDF</button>
         <a class="slide-nav-btn slide-edit-link"
            href="/markdown?filename=${markdownFile}&edit=true"
            title="Edit in wiki">&#9998;</a>

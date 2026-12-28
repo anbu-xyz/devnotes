@@ -47,17 +47,19 @@
         const scroll = frame.querySelector('.mz-scroll');
         const view = frame.mzView;
         const { left, top } = view;
+        // a printed page shows the whole diagram, whatever the zoom on screen
+        const zoom = document.documentElement.classList.contains('printing') ? 1 : view.zoom;
 
         // measure at 100% every time, as the space available may have changed
         restoreStyle(svg);
         diagram.classList.remove('mz-zoomed');
-        if (view.zoom !== 1) {
+        if (zoom !== 1) {
             const size = drawnSize(svg);
             if (size.width > 0) {
                 svg.dataset.mzStyle = svg.getAttribute('style') || '';
                 diagram.classList.add('mz-zoomed');
-                svg.style.width = size.width * view.zoom + 'px';
-                svg.style.height = size.height * view.zoom + 'px';
+                svg.style.width = size.width * zoom + 'px';
+                svg.style.height = size.height * zoom + 'px';
                 svg.style.maxWidth = 'none';
                 svg.style.maxHeight = 'none';
             }
@@ -184,7 +186,9 @@
         });
     }
 
-    window.MermaidZoom = { cleanCopy };
+    const refresh = () => document.querySelectorAll('.mz-frame').forEach(apply);
+
+    window.MermaidZoom = { cleanCopy, refresh };
     // diagrams are drawn after the page loads, and drawn again on edits and theme changes
     new MutationObserver(update).observe(document.documentElement, { childList: true, subtree: true });
     update();

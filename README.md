@@ -474,6 +474,10 @@ The nav bar at the bottom-right also provides clickable **‹** / **›** button
 a **Notes** toggle, and a fullscreen button. An **✎** edit link navigates back to the normal
 wiki editor for the file.
 
+To share a deck afterwards, press **PDF** in the same bar (or Ctrl+P) and choose **Save as PDF**. Each slide becomes
+one page in the same colours, without speaker notes; a slide with too much content is shrunk to fit. If the browser adds
+its own headers and footers, untick them in the print dialog. Tested with Chrome and Edge.
+
 #### Themes
 
 | Value                  | Appearance                                                       |
