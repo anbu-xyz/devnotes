@@ -29,7 +29,7 @@ class SlidesControllerSpec extends Specification {
         def codeResolver = new DirectoryCodeResolver(Paths.get("src/main/jte"))
         templateEngine = TemplateEngine.create(codeResolver, Paths.get("src/main/jte"), ContentType.Html)
         configService = Mock(ConfigService)
-        controller = new MarkdownController(markdownRenderer, templateEngine, configService, new SlidesRenderer(markdownRenderer))
+        controller = new MarkdownController(markdownRenderer, templateEngine, configService, new SlidesRenderer(markdownRenderer), Stub(uk.anbu.devnotes.service.RecentViews, constructorArgs: [Stub(ConfigService)]))
     }
 
     def "markdownViewer renders slides-viewer template for type:slides front-matter"() {

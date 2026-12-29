@@ -37,7 +37,7 @@ class MarkdownControllerSpec extends Specification {
         var codeResolver = new DirectoryCodeResolver(Paths.get("src/main/jte"))
         templateEngine = TemplateEngine.create(codeResolver, Paths.get("src/main/jte"), ContentType.Html)
         configService = Mock(ConfigService)
-        controller = new MarkdownController(markdownRenderer, templateEngine, configService, new SlidesRenderer(markdownRenderer))
+        controller = new MarkdownController(markdownRenderer, templateEngine, configService, new SlidesRenderer(markdownRenderer), Stub(uk.anbu.devnotes.service.RecentViews, constructorArgs: [Stub(ConfigService)]))
     }
 
     def "markdown() should redirect to index.md when filename is null"() {
@@ -59,7 +59,7 @@ class MarkdownControllerSpec extends Specification {
         def localConfigService = Mock(ConfigService)
         localConfigService.getDocsDirectory() >> tempDir.toString()
         def localTemplateEngine = Mock(TemplateEngine)
-        def localController = new MarkdownController(renderer, localTemplateEngine, localConfigService, Mock(SlidesRenderer))
+        def localController = new MarkdownController(renderer, localTemplateEngine, localConfigService, Mock(SlidesRenderer), Stub(uk.anbu.devnotes.service.RecentViews, constructorArgs: [Stub(ConfigService)]))
 
         when:
         def response = localController.markdownViewer("test.md", [filename: "test.md", edit: "true", userId: "42"])

@@ -1,0 +1,22 @@
+/* two columns side by side, stacked when there is no room for both */
+.recent-columns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2rem;
+    align-items: flex-start;
+}
+
+.recent-columns > section {
+    flex: 1 1 24rem;
+    min-width: 0;
+}
+
+.recent-columns .search-result-item {
+    overflow-wrap: anywhere;
+    padding: 0.2rem 0;
+}
+
+.recent-columns .search-result-item span {
+    margin-left: 0.5rem;
+    opacity: 0.7;
+}

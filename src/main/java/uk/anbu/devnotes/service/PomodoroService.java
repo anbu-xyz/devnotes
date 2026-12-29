@@ -3,6 +3,7 @@ package uk.anbu.devnotes.service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import uk.anbu.devnotes.util.ConfigGitIgnore;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -26,7 +27,6 @@ public class PomodoroService {
 
     public static final int DEFAULT_MINUTES = 25;
     private static final String POMODORO_FILENAME = "pomodoro.yaml";
-    private static final String GIT_IGNORE_FILENAME = ".gitignore";
     private final ConfigService configService;
 
     public String getDocsDirectory() {
@@ -81,22 +81,10 @@ public class PomodoroService {
         Path docsDirectoryPath = Path.of(docsDirectory);
         Path configDirectory = docsDirectoryPath.resolve("config");
         Path pomodoroPath = configDirectory.resolve(POMODORO_FILENAME);
-        Path dotGitPath = configDirectory.resolve(GIT_IGNORE_FILENAME);
 
         Files.createDirectories(configDirectory);
-        createGitIgnoreFile(dotGitPath);
+        ConfigGitIgnore.add(configDirectory, POMODORO_FILENAME);
         return pomodoroPath;
-    }
-
-    private static void createGitIgnoreFile(Path dotGitPath) throws IOException {
-        if (Files.exists(dotGitPath)) {
-            String content = Files.readString(dotGitPath, StandardCharsets.UTF_8);
-            if (!content.contains(POMODORO_FILENAME)) {
-                Files.writeString(dotGitPath, content + "\n" + POMODORO_FILENAME, StandardCharsets.UTF_8);
-            }
-        } else {
-            Files.writeString(dotGitPath, POMODORO_FILENAME + "\n", StandardCharsets.UTF_8);
-        }
     }
 
     public void savePomodoroConfig(PomodoroConfig config) throws IOException {

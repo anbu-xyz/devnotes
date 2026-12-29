@@ -19,7 +19,7 @@ class MarkdownControllerFilesSpec extends Specification {
     Path docs
 
     ConfigService config = Stub(ConfigService) { getDocsDirectory() >> { docs.toString() } }
-    def controller = new MarkdownController(Stub(MarkdownRenderer), TestTemplates.ENGINE, config, Stub(SlidesRenderer))
+    def controller = new MarkdownController(Stub(MarkdownRenderer), TestTemplates.ENGINE, config, Stub(SlidesRenderer), Stub(uk.anbu.devnotes.service.RecentViews, constructorArgs: [Stub(ConfigService)]))
 
     private Path write(String name, String content = "x") {
         def file = docs.resolve(name)

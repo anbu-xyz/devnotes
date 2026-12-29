@@ -26,6 +26,7 @@ import uk.anbu.devnotes.module.MarkdownRenderer;
 import uk.anbu.devnotes.module.SlidesRenderer;
 import uk.anbu.devnotes.markdown.TodoCreatedDateFiller;
 import uk.anbu.devnotes.service.ConfigService;
+import uk.anbu.devnotes.service.RecentViews;
 import uk.anbu.devnotes.types.Markdown;
 import uk.anbu.devnotes.types.MarkdownFile;
 import uk.anbu.devnotes.util.FileUtil;
@@ -60,6 +61,7 @@ public class MarkdownController {
     private final ConfigService configService;
 
     private final SlidesRenderer slidesRenderer;
+    private final RecentViews recentViews;
 
     @GetMapping("/markdownViewer")
     public ResponseEntity<String> markdownViewer(@RequestParam String filename,
@@ -226,7 +228,12 @@ public class MarkdownController {
             } else if (!filePath.toFile().exists() && fileExtension.equals("md")) {
                 return handleMissingMarkdownFile(filename);
             } else {
-                return readFileContent(filename, fileExtension, markdownRoot, editMode, queryParams);
+                var response = readFileContent(filename, fileExtension, markdownRoot, editMode, queryParams);
+                if ("md".equals(fileExtension)) {
+                    var page = markdownRoot.toAbsolutePath().normalize().relativize(filePath.toAbsolutePath().normalize());
+                    recentViews.record(page.toString().replace('\\', '/'));
+                }
+                return response;
             }
         } catch (Exception e) {
             log.error("Error rendering markdown", e);

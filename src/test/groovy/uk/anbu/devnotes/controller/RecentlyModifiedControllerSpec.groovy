@@ -6,6 +6,7 @@ import spock.lang.TempDir
 import uk.anbu.devnotes.TestTemplates
 import uk.anbu.devnotes.service.ConfigService
 import uk.anbu.devnotes.service.RecentFiles
+import uk.anbu.devnotes.service.RecentViews
 
 import java.nio.file.Files
 import java.nio.file.Path
@@ -18,7 +19,8 @@ class RecentlyModifiedControllerSpec extends Specification {
     Path docs
 
     ConfigService config = Stub(ConfigService) { getDocsDirectory() >> { docs.toString() } }
-    def controller = new RecentlyModifiedController(new RecentFiles(config), TestTemplates.ENGINE, new ObjectMapper())
+    def views = new RecentViews(config)
+    def controller = new RecentlyModifiedController(new RecentFiles(config), views, TestTemplates.ENGINE, new ObjectMapper())
 
     private void page(String name, long ageSeconds) {
         def file = docs.resolve(name)
@@ -27,25 +29,34 @@ class RecentlyModifiedControllerSpec extends Specification {
         Files.setLastModifiedTime(file, FileTime.from(Instant.now().minusSeconds(ageSeconds)))
     }
 
-    def "there is nothing to show in an empty folder"() {
+    def "both columns are empty when there are no pages"() {
         given:
         page("notes.txt", 0)
         page("noextension", 0)
-
-        expect:
-        controller.locateRecentFiles(false).statusCode.value() == 404
-    }
-
-    def "the only page is opened straight away"() {
-        given:
-        page("only.md", 5)
 
         when:
         def response = controller.locateRecentFiles(false)
 
         then:
-        response.statusCode.value() == 302
-        response.headers.getFirst("Location") == "/markdown?filename=only.md"
+        response.statusCode.value() == 200
+        response.body.contains("No pages found")
+        response.body.contains("No pages viewed yet")
+    }
+
+    def "viewed pages are listed beside the changed ones, even when only one has changed"() {
+        given:
+        page("only one.md", 5)
+        views.record("only one.md")
+
+        when:
+        def html = controller.locateRecentFiles(false)
+        def json = new ObjectMapper().readValue(controller.locateRecentFiles(true).body, Map)
+
+        then:
+        html.statusCode.value() == 200
+        html.body.count('href="/markdown?filename=only%20one.md"') == 2
+        json.results*.fileName == ["only one.md"]
+        json.viewed*.fileName == ["only one.md"]
     }
 
     def "lists the twenty most recently changed pages, newest first"() {
@@ -97,7 +108,7 @@ class RecentlyModifiedControllerSpec extends Specification {
     def "a folder that cannot be read is reported"() {
         given:
         def missing = Stub(ConfigService) { getDocsDirectory() >> { docs.resolve("missing").toString() } }
-        def broken = new RecentlyModifiedController(new RecentFiles(missing), TestTemplates.ENGINE, new ObjectMapper())
+        def broken = new RecentlyModifiedController(new RecentFiles(missing), views, TestTemplates.ENGINE, new ObjectMapper())
 
         expect:
         broken.locateRecentFiles(false).statusCode.value() == 500

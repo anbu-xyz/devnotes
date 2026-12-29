@@ -1,6 +1,7 @@
 package uk.anbu.devnotes.e2e
 
 import com.microsoft.playwright.BrowserType
+import com.microsoft.playwright.Page
 import com.microsoft.playwright.Playwright
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.web.server.LocalServerPort
@@ -50,11 +51,18 @@ class RecentFilesIT extends Specification {
         page.navigate("http://localhost:$port/recent")
 
         then:
-        assertThat(page.locator("#recent-results a")).hasCount(3)
+        assertThat(page.locator("#recent-changed a")).hasCount(3)
         assertThat(page.locator("#recent-status")).hasCount(0)
 
         when:
-        page.locator("text=added later.md").click()
+        page.locator("#recent-changed a", new Page.LocatorOptions().setHasText("added later.md")).click()
+
+        then:
+        assertThat(page.locator("h1")).hasText("three")
+
+        when: "the page just read is opened from the viewed column"
+        page.navigate("http://localhost:$port/recent")
+        page.locator("#recent-viewed a", new Page.LocatorOptions().setHasText("added later.md")).click()
 
         then:
         assertThat(page.locator("h1")).hasText("three")
