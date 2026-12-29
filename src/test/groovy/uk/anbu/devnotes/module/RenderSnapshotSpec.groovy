@@ -41,7 +41,7 @@ class RenderSnapshotSpec extends Specification {
                     "sample", "jdbc:h2:mem:snapshots;INIT=CREATE TABLE IF NOT EXISTS pet(name VARCHAR, age INT)\\;" +
                     "MERGE INTO pet KEY(name) VALUES ('Rex', 3), ('Tom <b>', NULL)", "sa", "", false)
         }
-        def renderer = new MarkdownRenderer(new GroovyRenderer({ Optional.empty() }),
+        def renderer = new MarkdownRenderer(new GroovyRenderer({ Optional.empty() }, new uk.anbu.devnotes.scripting.ScriptEnvironment(null)),
                 { config.getDataSourceConfig(it) }, config, new DatabaseMetadataBlockTranslator(), null)
 
         ["images", "notes"].each { Files.createDirectories(docs.resolve(it)) }

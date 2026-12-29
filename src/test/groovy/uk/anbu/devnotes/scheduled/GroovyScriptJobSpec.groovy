@@ -16,7 +16,8 @@ class GroovyScriptJobSpec extends Specification {
     Path docs
 
     private void run(String scriptFile) {
-        def data = new JobDataMap([scriptFile: scriptFile, docsRoot: docs.toString()])
+        def data = new JobDataMap([scriptFile: scriptFile, docsRoot: docs.toString(),
+                                   scripts   : new uk.anbu.devnotes.scripting.ScriptEnvironment(null)])
         def context = Stub(JobExecutionContext) {
             getJobDetail() >> Stub(JobDetail) { getJobDataMap() >> data }
         }

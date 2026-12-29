@@ -25,7 +25,7 @@ class GroovyRefreshControllerSpec extends Specification {
         configService = Mock(ConfigService)
         configService.getDocsDirectory() >> tempDir.toString()
         configService.getChromeDriverLocation() >> Optional.empty()
-        controller = new GroovyRefreshController(configService)
+        controller = new GroovyRefreshController(new uk.anbu.devnotes.scripting.ScriptEnvironment(configService), configService)
     }
 
     // -------------------------------------------------------------------------

@@ -134,4 +134,16 @@ inspect the captured output without leaving the page.
 | `static/css/directory-listing.css` | `#groovy-exec-dialog`, `.groovy-exec-output`, `.groovy-exec-output-empty` (muted italic), `.groovy-exec-stderr-output` (red), `.groovy-exec-buttons` |
 | `test/.../GroovyFileExecuteControllerSpec.groovy` | 8 Spock feature methods (stdout capture, stderr on exception, both streams, 404 on missing file, path traversal via `name`, subdirectory, silent script) |
 
+
 ---
+
+## What scripts are given (`scripting/ScriptEnvironment`)
+
+Every `GroovyShell` is made by `ScriptEnvironment`, which binds `globalConfig`
+(`scripting/GlobalConfig`). Add new ways of running a script through it, not with `new GroovyShell()`.
+Scheduled jobs get it through the `JobDataMap` entry `scripts`.
+
+`GlobalConfig` reads `ConfigService` on each call, never returns a password (`DatasourceInfo`, URL
+masking) and opens connections with `DatasourceConnections`. On read-only datasources the connection
+is wrapped to refuse `commit`, `setAutoCommit(true)` and `setReadOnly(false)`. See the README for the
+script-facing members.

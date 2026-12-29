@@ -22,7 +22,7 @@ class GroovyPlaygroundControllerSpec extends Specification {
         def codeResolver = new DirectoryCodeResolver(Paths.get("src/main/jte"))
         templateEngine = TemplateEngine.create(codeResolver, Paths.get("src/main/jte"), ContentType.Html)
         configService = Mock(ConfigService)
-        controller = new GroovyPlaygroundController(templateEngine, configService)
+        controller = new GroovyPlaygroundController(new uk.anbu.devnotes.scripting.ScriptEnvironment(configService), templateEngine, configService)
     }
 
     def "groovyPlayground() should render the playground template with default content when no saved file exists"() {
@@ -202,7 +202,7 @@ class GroovyPlaygroundControllerSpec extends Specification {
         failingEngine.render(_ as String, _ as Map, _ as TemplateOutput) >> {
             throw new IllegalStateException("boom")
         }
-        def failingController = new GroovyPlaygroundController(failingEngine, configService)
+        def failingController = new GroovyPlaygroundController(new uk.anbu.devnotes.scripting.ScriptEnvironment(configService), failingEngine, configService)
 
         when:
         def response = failingController.groovyPlayground()

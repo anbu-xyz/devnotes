@@ -1,8 +1,8 @@
 package uk.anbu.devnotes.scheduled;
 
+import uk.anbu.devnotes.scripting.ScriptEnvironment;
 import uk.anbu.devnotes.util.DocsPaths;
 import groovy.lang.Binding;
-import groovy.lang.GroovyShell;
 import lombok.extern.slf4j.Slf4j;
 import org.quartz.Job;
 import org.quartz.JobDataMap;
@@ -33,6 +33,7 @@ public class GroovyScriptJob implements Job {
             JobDataMap dataMap = context.getJobDetail().getJobDataMap();
             String scriptFile = FileUtil.cleanDirectoryName(dataMap.getString("scriptFile"));
             String docsRoot = dataMap.getString("docsRoot");
+            var scripts = (ScriptEnvironment) dataMap.get("scripts");
 
             Path docsDirectory = Path.of(docsRoot);
             Path fullPath = DocsPaths.resolve(docsDirectory, scriptFile);
@@ -69,7 +70,7 @@ public class GroovyScriptJob implements Job {
                         var binding = new Binding();
                         binding.setProperty("out", capturedOut);
                         binding.setProperty("err", capturedErr);
-                        var shell = new GroovyShell(binding);
+                        var shell = scripts.shell(binding);
                         shell.evaluate(scriptContent);
                     } catch (Throwable e) {
                         failure = e;

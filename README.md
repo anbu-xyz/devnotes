@@ -143,6 +143,36 @@ output
 
 The code will be executed and the result will be rendered in the Markdown file.
 
+### Settings and databases in scripts (`globalConfig`)
+
+Every Groovy script the app runs has a `globalConfig` variable: page blocks, `[groovy]` expressions,
+the playground, and script files run from the listing, on demand or on schedule.
+
+```groovy
+def rows = globalConfig.withSql('trades-db') { sql -> sql.rows('select id, desk from trades') }
+
+globalConfig.withConnection('trades-db') { connection ->
+    // a plain java.sql.Connection
+}
+```
+
+| Member | Gives |
+|---|---|
+| `docsDirectory`, `sqlMaxRows`, `chromeDriverLocation` | the settings from the config page |
+| `datasourceNames` | the configured datasources |
+| `datasource(name)` | `name`, `url`, `username`, `readOnly` |
+| `withSql(name) { sql -> }` | runs with a `groovy.sql.Sql` |
+| `withConnection(name) { connection -> }` | runs with a JDBC connection |
+
+- Connections are closed when the closure returns.
+- Passwords are not available, and those written into a URL are masked.
+- On a read-only datasource changes are rolled back, and `commit()` is refused. This guards against
+  mistakes only: a `COMMIT` or DDL statement in SQL can still go through, so use a read-only database
+  user where it matters.
+- A read-write datasource keeps changes, including from a page block, which runs when the page is viewed.
+- An encrypted password needs the encryption key to be entered first.
+- Classes defined inside a script cannot see `globalConfig`; pass it to them.
+
 ### Playwright Scripting
 
 To embed executable Playwright code in a Markdown file, use the following syntax:

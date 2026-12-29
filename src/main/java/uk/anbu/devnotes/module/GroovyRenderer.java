@@ -1,5 +1,6 @@
 package uk.anbu.devnotes.module;
 
+import uk.anbu.devnotes.scripting.ScriptEnvironment;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import lombok.extern.slf4j.Slf4j;
@@ -8,7 +9,6 @@ import org.commonmark.node.HtmlBlock;
 import org.commonmark.node.Node;
 import org.commonmark.node.Text;
 import uk.anbu.devnotes.markdown.code.groovyblock.GroovyCodeblockConfig;
-import uk.anbu.devnotes.util.GroovyShellRunner;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -27,13 +27,21 @@ public class GroovyRenderer {
 
     private final Supplier<Optional<String>> chromeDriverLocationSupplier;
 
-    public GroovyRenderer(Supplier<Optional<String>> chromeDriverLocationSupplier) {
+    private final ScriptEnvironment scripts;
+
+    public GroovyRenderer(Supplier<Optional<String>> chromeDriverLocationSupplier, ScriptEnvironment scripts) {
         this.chromeDriverLocationSupplier = chromeDriverLocationSupplier;
+        this.scripts = scripts;
+    }
+
+    /** The result of a script or expression as text. */
+    public String evaluate(String script) {
+        return scripts.evaluate(script);
     }
 
     private GroovyOutput processGroovyCodeBlock(GroovyCodeBlockRequest request) throws Exception {
         setEnvVariables();
-        var outputString = GroovyShellRunner.execute(request.groovyScript);
+        var outputString = scripts.evaluate(request.groovyScript);
         var node = convertOutputToNode(request.targetType, outputString);
         return new GroovyOutput(outputString, node);
     }
@@ -83,7 +91,7 @@ public class GroovyRenderer {
     public String executeToHtml(String groovyScript, String targetType) {
         try {
             setEnvVariables();
-            var outputString = GroovyShellRunner.execute(groovyScript);
+            var outputString = scripts.evaluate(groovyScript);
             var node = convertOutputToNode(targetType, outputString);
             return convertNodeToHtml(node);
         } catch (Exception e) {

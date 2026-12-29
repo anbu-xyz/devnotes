@@ -18,7 +18,7 @@ class GroovyFileExecuteControllerSpec extends Specification {
     void setup() {
         ConfigService configService = Mock(ConfigService)
         configService.getDocsDirectory() >> tempDir.toString()
-        controller = new GroovyFileExecuteController(configService)
+        controller = new GroovyFileExecuteController(new uk.anbu.devnotes.scripting.ScriptEnvironment(configService), configService)
     }
 
     void "POST /groovy/execute-file captures println output in stdout"() {

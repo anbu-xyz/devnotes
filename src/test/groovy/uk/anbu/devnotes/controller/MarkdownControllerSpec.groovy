@@ -31,7 +31,7 @@ class MarkdownControllerSpec extends Specification {
     def groovyRenderer, dataSourceConfigResolver
 
     def setup() {
-        groovyRenderer = new GroovyRenderer((r) -> Optional.empty())
+        groovyRenderer = new GroovyRenderer((r) -> Optional.empty(), new uk.anbu.devnotes.scripting.ScriptEnvironment(null))
         dataSourceConfigResolver = x -> new ConfigService.DataSourceConfig("testDB", "jdbc:test:url", "testUser", "testPass")
         markdownRenderer = new MarkdownRenderer(groovyRenderer, dataSourceConfigResolver, configService, new DatabaseMetadataBlockTranslator(), null)
         var codeResolver = new DirectoryCodeResolver(Paths.get("src/main/jte"))

@@ -78,7 +78,7 @@ public class MarkdownRenderer {
                 .transform(document);
         LocalLinkTransformer.transform(document);
         RedTextTransformer.transform(document);
-        GroovyInlineTransformer.transform(document);
+        GroovyInlineTransformer.transform(document, expression -> groovyRenderer.evaluate(expression));
         SymbolTransformer.transform(document);
         // after the other text transformers, so that they see each run of text whole
         WikiLinkTransformer.transform(document,

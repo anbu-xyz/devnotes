@@ -13,7 +13,7 @@ class GroovyRendererShapesSpec extends Specification {
     @TempDir
     Path temp
 
-    def renderer = new GroovyRenderer({ Optional.of("driver") })
+    def renderer = new GroovyRenderer({ Optional.of("driver") }, new uk.anbu.devnotes.scripting.ScriptEnvironment(null))
 
     private static FencedCodeBlock block(String literal) {
         def block = new FencedCodeBlock()

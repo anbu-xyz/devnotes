@@ -1,7 +1,7 @@
 package uk.anbu.devnotes.controller;
 
+import uk.anbu.devnotes.scripting.ScriptEnvironment;
 import groovy.lang.Binding;
-import groovy.lang.GroovyShell;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -23,6 +23,8 @@ import java.nio.file.Paths;
 @RequiredArgsConstructor
 @RestController
 public class GroovyFileExecuteController {
+
+    private final ScriptEnvironment scripts;
 
     private final ConfigService configService;
 
@@ -62,7 +64,7 @@ public class GroovyFileExecuteController {
                         var binding = new Binding();
                         binding.setProperty("out", capturedOut);
                         binding.setProperty("err", capturedErr);
-                        new GroovyShell(binding).evaluate(scriptContent);
+                        scripts.shell(binding).evaluate(scriptContent);
                     } catch (Exception e) {
                         e.printStackTrace(capturedErr);
                     } finally {

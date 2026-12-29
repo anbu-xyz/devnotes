@@ -1,5 +1,6 @@
 package uk.anbu.devnotes.controller;
 
+import uk.anbu.devnotes.scripting.ScriptEnvironment;
 import gg.jte.TemplateEngine;
 import gg.jte.TemplateOutput;
 import gg.jte.output.StringOutput;
@@ -25,6 +26,8 @@ import java.util.Map;
 @RequiredArgsConstructor
 @RestController
 public class GroovyPlaygroundController {
+
+    private final ScriptEnvironment scripts;
 
     private static final String AUTOSAVE_SCRIPT_PATH = "config/groovy-playground/last-edited.groovy";
     private static final String AUTOSAVE_MODE_PATH = "config/groovy-playground/last-render-mode.txt";
@@ -114,7 +117,7 @@ public class GroovyPlaygroundController {
     public ResponseEntity<String> execute(@RequestBody Map<String, String> body) {
         var script = body.getOrDefault("script", "");
         var renderMode = body.getOrDefault("renderMode", "text");
-        var renderer = new GroovyRenderer(configService::getChromeDriverLocation);
+        var renderer = new GroovyRenderer(configService::getChromeDriverLocation, scripts);
         var html = renderer.executeToHtml(script, renderMode);
         return ResponseEntity.ok()
                 .contentType(MediaType.TEXT_HTML)

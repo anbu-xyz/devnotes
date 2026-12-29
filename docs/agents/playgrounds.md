@@ -55,7 +55,7 @@ triggers an immediate run without waiting for the debounce.
 | File | Role |
 |---|---|
 | `controller/GroovyPlaygroundController.java` | GET + 3× POST endpoints; autosave and execute logic |
-| `module/GroovyRenderer.java` | `executeToHtml(script, targetType)` - executes script via `GroovyShellRunner`, converts output to HTML; errors embedded in `<pre>` block |
+| `module/GroovyRenderer.java` | `executeToHtml(script, targetType)` - executes script via `ScriptEnvironment`, converts output to HTML; errors embedded in `<pre>` block |
 | `src/main/jte/render/groovy-playground.jte` | Split-pane UI (render-mode select, editor, live output preview, save/save-as, Ctrl+Enter shortcut, reset) |
 | `test/.../GroovyPlaygroundControllerSpec.groovy` | 11 Spock specs: default content, autosave, save-as, path-traversal rejection, execute for all render modes, error embedding, template error |
 

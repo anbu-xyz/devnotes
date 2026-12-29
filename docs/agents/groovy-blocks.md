@@ -2,6 +2,8 @@
 
 Scripts run inside a sandboxed `GroovyShell`.
 
+Scripts have a `globalConfig` variable for settings and datasources; see [script-execution.md](script-execution.md).
+
 ### YAML-header format
 
 The fence info string is `groovy-exec`.  The block body contains a YAML config header

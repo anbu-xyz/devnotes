@@ -23,7 +23,7 @@ class SlidesControllerSpec extends Specification {
     ConfigService configService
 
     def setup() {
-        def groovyRenderer = new GroovyRenderer((r) -> Optional.empty())
+        def groovyRenderer = new GroovyRenderer((r) -> Optional.empty(), new uk.anbu.devnotes.scripting.ScriptEnvironment(null))
         def dataSourceConfigResolver = { x -> new ConfigService.DataSourceConfig("testDB", "jdbc:test:url", "u", "p") }
         markdownRenderer = new MarkdownRenderer(groovyRenderer, dataSourceConfigResolver, null, new DatabaseMetadataBlockTranslator(), null)
         def codeResolver = new DirectoryCodeResolver(Paths.get("src/main/jte"))

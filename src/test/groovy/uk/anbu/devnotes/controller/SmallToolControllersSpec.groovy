@@ -71,7 +71,7 @@ class SmallToolControllersSpec extends Specification {
 
     def "a Groovy script's result is returned as text or HTML"() {
         given:
-        def controller = new GroovyController()
+        def controller = new GroovyController(new uk.anbu.devnotes.scripting.ScriptEnvironment(config))
 
         expect:
         controller.groovyToText("'a' + 'b'").body == "ab"

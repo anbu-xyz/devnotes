@@ -1,5 +1,6 @@
 package uk.anbu.devnotes.service;
 
+import uk.anbu.devnotes.scripting.ScriptEnvironment;
 import uk.anbu.devnotes.util.DocsPaths;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
@@ -22,7 +23,6 @@ import uk.anbu.devnotes.types.ScriptSchedule;
 import uk.anbu.devnotes.util.FileUtil;
 
 import groovy.lang.Binding;
-import groovy.lang.GroovyShell;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;
@@ -52,8 +52,11 @@ public class ScriptSchedulerService {
     private final ConfigService configService;
     private final Scheduler scheduler;
 
-    public ScriptSchedulerService(ConfigService configService) throws SchedulerException {
+    private final ScriptEnvironment scripts;
+
+    public ScriptSchedulerService(ConfigService configService, ScriptEnvironment scripts) throws SchedulerException {
         this.configService = configService;
+        this.scripts = scripts;
         SchedulerFactory schedulerFactory = new StdSchedulerFactory();
         this.scheduler = schedulerFactory.getScheduler();
         this.scheduler.start();
@@ -110,6 +113,8 @@ public class ScriptSchedulerService {
                 .usingJobData("scriptFile", schedule.scriptFile())
                 .usingJobData("docsRoot", configService.getDocsDirectory())
                 .build();
+        // the scheduler is in memory, so a job can be handed the object itself
+        job.getJobDataMap().put("scripts", scripts);
 
         CronTrigger trigger = TriggerBuilder.newTrigger()
                 .withIdentity(schedule.id())
@@ -208,7 +213,7 @@ public class ScriptSchedulerService {
                     var binding = new Binding();
                     binding.setProperty("out", capturedOut);
                     binding.setProperty("err", capturedErr);
-                    new GroovyShell(binding).evaluate(scriptContent);
+                    scripts.shell(binding).evaluate(scriptContent);
                 } catch (Throwable e) {   // includes failed asserts
                     e.printStackTrace(capturedErr);   // capture – don't propagate
                 } finally {

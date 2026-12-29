@@ -22,7 +22,7 @@ class ScriptSchedulerServiceSpec extends Specification {
 
     def setup() {
         configService = Stub(ConfigService) { getDocsDirectory() >> docs.toString() }
-        service = new ScriptSchedulerService(configService)
+        service = new ScriptSchedulerService(configService, new uk.anbu.devnotes.scripting.ScriptEnvironment(configService))
     }
 
     def cleanup() {
@@ -62,7 +62,7 @@ class ScriptSchedulerServiceSpec extends Specification {
         service.scheduler.shutdown(true)
 
         when:
-        service = new ScriptSchedulerService(configService)
+        service = new ScriptSchedulerService(configService, new uk.anbu.devnotes.scripting.ScriptEnvironment(configService))
 
         then:
         service.loadSchedules() == [schedule]
@@ -75,7 +75,7 @@ class ScriptSchedulerServiceSpec extends Specification {
         service.scheduler.shutdown(true)
 
         when:
-        service = new ScriptSchedulerService(configService)
+        service = new ScriptSchedulerService(configService, new uk.anbu.devnotes.scripting.ScriptEnvironment(configService))
 
         then:
         noExceptionThrown()
@@ -87,7 +87,7 @@ class ScriptSchedulerServiceSpec extends Specification {
         service.scheduler.shutdown(true)
 
         when:
-        service = new ScriptSchedulerService(configService)
+        service = new ScriptSchedulerService(configService, new uk.anbu.devnotes.scripting.ScriptEnvironment(configService))
 
         then:
         noExceptionThrown()
@@ -100,7 +100,7 @@ class ScriptSchedulerServiceSpec extends Specification {
         service.scheduler.shutdown(true)
 
         when:
-        service = new ScriptSchedulerService(configService)
+        service = new ScriptSchedulerService(configService, new uk.anbu.devnotes.scripting.ScriptEnvironment(configService))
 
         then:
         !scheduled("bad")

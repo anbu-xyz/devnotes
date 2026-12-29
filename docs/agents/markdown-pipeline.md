@@ -44,7 +44,7 @@ Generated text is not processed again. `[groovy]` stays as written.
 ## Inline Groovy Expressions (`GroovyInlineTransformer`)
 
 The `[groovy]expression[/groovy]` tag can appear anywhere inside a `Text` node - paragraphs,
-headings, list items, bold/italic runs, etc.  The content is executed via `GroovyShellRunner`
+headings, list items, bold/italic runs, etc.  The content is executed via `ScriptEnvironment`
 and the `toString()` of the result is injected as an inline HTML element.
 
 **Behaviour:**
@@ -63,7 +63,7 @@ HTML special characters in the result are HTML-escaped by the renderer before ou
 
 | File | Role |
 |---|---|
-| `markdown/groovy/GroovyInlineTransformer.java` | Walks `Text` nodes; splits on `[groovy]` / `[/groovy]`; delegates evaluation to `GroovyShellRunner`; inserts `GroovyInlineNode` or `Text` siblings |
+| `markdown/groovy/GroovyInlineTransformer.java` | Walks `Text` nodes; splits on `[groovy]` / `[/groovy]`; delegates evaluation to `ScriptEnvironment`; inserts `GroovyInlineNode` or `Text` siblings |
 | `markdown/groovy/GroovyInlineNode.java` | `CustomNode` subclass holding the result string and an `isError` flag |
 | `markdown/groovy/GroovyInlineNodeRenderer.java` | `NodeRenderer` that emits `<span class="groovy-inline">` or `<span class="groovy-inline-error">` |
 

@@ -15,7 +15,7 @@ class GroovyInlineTransformerSpec extends Specification {
     private static String renderMarkdown(String mdText) {
         def parser = Parser.builder().build()
         def doc = parser.parse(mdText)
-        GroovyInlineTransformer.transform(doc)
+        GroovyInlineTransformer.transform(doc, { new uk.anbu.devnotes.scripting.ScriptEnvironment(null).evaluate(it) })
         def renderer = HtmlRenderer.builder()
                 .nodeRendererFactory(new GroovyInlineNodeRenderer.Factory())
                 .build()

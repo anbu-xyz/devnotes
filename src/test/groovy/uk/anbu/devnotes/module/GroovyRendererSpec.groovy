@@ -16,7 +16,7 @@ class GroovyRendererSpec extends Specification {
     GroovyRenderer groovyRenderer
 
     def setup() {
-        groovyRenderer = new GroovyRenderer({ Optional.empty() } as Supplier<Optional<String>>)
+        groovyRenderer = new GroovyRenderer({ Optional.empty() } as Supplier<Optional<String>>, new uk.anbu.devnotes.scripting.ScriptEnvironment(null))
     }
 
     // =========================================================================

@@ -1,5 +1,6 @@
 package uk.anbu.devnotes.controller;
 
+import uk.anbu.devnotes.scripting.ScriptEnvironment;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -8,12 +9,13 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
-import uk.anbu.devnotes.util.GroovyShellRunner;
 
 @Slf4j
 @RequiredArgsConstructor
 @RestController
 public class GroovyController {
+
+    private final ScriptEnvironment scripts;
 
     @GetMapping("/groovyToText")
     public ResponseEntity<String> groovyToText(@RequestBody String groovyScript) {
@@ -27,9 +29,9 @@ public class GroovyController {
         return getStringResponseEntity(groovyScript, contentType);
     }
 
-    private static ResponseEntity<String> getStringResponseEntity(String groovyScript, MediaType contentType) {
+    private ResponseEntity<String> getStringResponseEntity(String groovyScript, MediaType contentType) {
         try {
-            var result = GroovyShellRunner.execute(groovyScript);
+            var result = scripts.evaluate(groovyScript);
             return ResponseEntity.ok()
                     .contentType(contentType)
                     .body(result);

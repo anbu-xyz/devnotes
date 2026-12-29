@@ -1,5 +1,6 @@
 package uk.anbu.devnotes.controller;
 
+import uk.anbu.devnotes.scripting.ScriptEnvironment;
 import uk.anbu.devnotes.util.DocsPaths;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -37,6 +38,8 @@ import static uk.anbu.devnotes.util.FileBasedCache.generateHash;
 @RequiredArgsConstructor
 @Slf4j
 public class GroovyRefreshController {
+
+    private final ScriptEnvironment scripts;
 
     private static final DateTimeFormatter TS_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
@@ -143,7 +146,7 @@ public class GroovyRefreshController {
             newFcb.setFenceIndent(matchedFcb.getFenceIndent());
             newFcb.setLiteral(safeNewContent);
 
-            var groovyRenderer = new GroovyRenderer(configService::getChromeDriverLocation);
+            var groovyRenderer = new GroovyRenderer(configService::getChromeDriverLocation, scripts);
             return groovyRenderer.renderResultFresh(newFcb, newCacheFileName, newGroovyId)
                     .map(node -> {
                         var html = node instanceof HtmlBlock hb ? hb.getLiteral() : node.toString();
@@ -191,7 +194,7 @@ public class GroovyRefreshController {
     }
 
     private ResponseEntity<String> renderMatchedBlock(FencedCodeBlock fcb, MarkdownFile mdFile, String groovyId) {
-        var groovyRenderer = new GroovyRenderer(configService::getChromeDriverLocation);
+        var groovyRenderer = new GroovyRenderer(configService::getChromeDriverLocation, scripts);
         var cacheFileName = generateCacheFileName(mdFile, fcb.getLiteral());
         return groovyRenderer.renderResultFresh(fcb, cacheFileName, groovyId)
                 .map(node -> {

@@ -26,7 +26,7 @@ class ScriptSchedulerControllerSpec extends Specification {
 
     def setup() {
         def configService = Stub(ConfigService) { getDocsDirectory() >> docs.toString() }
-        service = new ScriptSchedulerService(configService)
+        service = new ScriptSchedulerService(configService, new uk.anbu.devnotes.scripting.ScriptEnvironment(configService))
         def te = TemplateEngine.create(new DirectoryCodeResolver(Paths.get("src/main/jte")),
                 Paths.get("target/jte-test-classes"), ContentType.Html)
         controller = new ScriptSchedulerController(te, service)

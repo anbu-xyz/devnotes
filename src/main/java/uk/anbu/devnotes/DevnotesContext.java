@@ -1,5 +1,6 @@
 package uk.anbu.devnotes;
 
+import uk.anbu.devnotes.scripting.ScriptEnvironment;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import uk.anbu.devnotes.markdown.code.DatabaseMetadataBlockTranslator;
@@ -13,8 +14,9 @@ import uk.anbu.devnotes.service.ExchangeRateService;
 public class DevnotesContext {
     @Bean
     MarkdownRenderer markdownRenderer(ConfigService configService,
-                                      ExchangeRateService exchangeRateService) {
-        GroovyRenderer groovyExecutor = new GroovyRenderer(configService::getChromeDriverLocation);
+                                      ExchangeRateService exchangeRateService,
+                                      ScriptEnvironment scripts) {
+        GroovyRenderer groovyExecutor = new GroovyRenderer(configService::getChromeDriverLocation, scripts);
         return new MarkdownRenderer(
                 groovyExecutor,
                 configService::getDataSourceConfig,
