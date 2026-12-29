@@ -379,6 +379,72 @@ query: SELECT 1
         conn?.close()
     }
 
+    def "edit - blank values count as missing: #blank"() {
+        given:
+        def controller = new DataBlockRefreshController(Mock(ConfigService), null)
+        def body = [markdownFile: "test.md", blockId: "abc", newContent: "source: ds\n"] + [(blank): " "]
+
+        expect:
+        controller.editBlock(body).statusCode == HttpStatus.BAD_REQUEST
+
+        where:
+        blank << ["markdownFile", "blockId"]
+    }
+
+    def "a folder is not a page"() {
+        given:
+        Files.createDirectory(tempDir.resolve("folder.md"))
+        def configService = Stub(ConfigService) { getDocsDirectory() >> tempDir.toString() }
+        def controller = new DataBlockRefreshController(configService, null)
+
+        expect:
+        controller.renderFragment([markdownFile: "folder.md", datablockId: "abc"]).body.contains("not found")
+        controller.editBlock([markdownFile: "folder.md", blockId: "abc", newContent: "x"]).body.contains("not found")
+    }
+
+    def "a blank client timestamp is not checked and unreadable blocks are skipped"() {
+        given:
+        tempDir.resolve("test.md").toFile().text = '```data\n[not yaml\n```\n'
+        def configService = Stub(ConfigService) { getDocsDirectory() >> tempDir.toString() }
+        def controller = new DataBlockRefreshController(configService, Stub(ExchangeRateService))
+
+        expect:
+        controller.editBlock([markdownFile: "test.md", blockId: "abc", newContent: "x", fileLastModified: " "])
+                .statusCode == HttpStatus.NOT_FOUND
+    }
+
+    def "an encrypted password is used once the key has been entered"() {
+        given:
+        def literal = "source: folder/myDs\nquery: SELECT 1\n"
+        tempDir.resolve("test.md").toFile().text = "```data\n${literal}```\n"
+        def configService = Stub(ConfigService) {
+            getDocsDirectory() >> tempDir.toString()
+            getDataSourceConfig("myDs") >> new ConfigService.DataSourceConfig(
+                    "myDs", "jdbc:h2:mem:", "sa", "ENC(abc123==)")
+            isEncryptionKeySet() >> true
+        }
+        def controller = new DataBlockRefreshController(configService, null)
+
+        when:
+        def response = controller.renderFragment([markdownFile: "test.md", datablockId: computeEditChecksum(literal)])
+
+        then:
+        response.statusCode == HttpStatus.OK
+        !response.body.contains("enc-key-needed")
+    }
+
+    def "a block without a source is rendered with its error"() {
+        given:
+        def literal = "query: SELECT 1\n"
+        tempDir.resolve("test.md").toFile().text = "```data\n${literal}```\n"
+        def configService = Stub(ConfigService) { getDocsDirectory() >> tempDir.toString() }
+        def controller = new DataBlockRefreshController(configService, null)
+
+        expect:
+        controller.renderFragment([markdownFile: "test.md", datablockId: computeEditChecksum(literal)])
+                .body.contains("not specified in data block")
+    }
+
     // -------------------------------------------------------------------------
     // Helpers
     // -------------------------------------------------------------------------

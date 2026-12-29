@@ -193,4 +193,56 @@ class RestBlockTranslatorFailureSpec extends Specification {
         render("", file).select(".rest-block-table").size() == 1
         server.findAll(anyRequestedFor(anyUrl())).size() == 2
     }
+
+    def "settings left empty take their defaults: #extra"() {
+        given:
+        respond('[{"a":1}]')
+
+        expect:
+        render(extra).select(".rest-block-number").text() == "1"
+
+        where:
+        extra | _
+        "method:\n" | _
+        "headers:\n" | _
+        "column-formats:\n" | _
+        "jsonpath: ' '\n" | _
+        "timeout-seconds: 0\n" | _
+        "output:\n  template-type: jte\n" | _
+        "options:\n  row-limit: 0\n  columns: []\n" | _
+    }
+
+    def "the default timeout also applies when certificates are not verified"() {
+        given:
+        respond("[1]")
+
+        expect:
+        render("tls-verify: false\ntimeout-seconds: 0\n", null, "https://localhost:${server.httpsPort()}/x")
+                .select(".rest-block-table").size() == 1
+    }
+
+    def "a number format applies only to the column it names"() {
+        given:
+        respond('[{"a":1,"b":2,"c":3}]')
+
+        expect:
+        render('column-formats:\n  B:\n    number-format: "0.00"\n  c: {}\n')
+                .select(".rest-block-number")*.text() == ["1", "2.00", "3"]
+    }
+
+    def "a list mixing objects, values and nulls keeps every item"() {
+        given:
+        respond('[{"value":"first"}, 2, null]')
+
+        expect:
+        render().select("tbody td")*.text() == ["first", "2", ""]
+    }
+
+    def "a single value is shown as one row"() {
+        given:
+        respond('{"a":"only"}')
+
+        expect:
+        render('jsonpath: "$.a"\n').select("tbody td")*.text() == ["only"]
+    }
 }
