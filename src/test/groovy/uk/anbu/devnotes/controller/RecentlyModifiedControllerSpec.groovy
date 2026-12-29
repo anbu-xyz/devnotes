@@ -5,6 +5,7 @@ import spock.lang.Specification
 import spock.lang.TempDir
 import uk.anbu.devnotes.TestTemplates
 import uk.anbu.devnotes.service.ConfigService
+import uk.anbu.devnotes.service.RecentFiles
 
 import java.nio.file.Files
 import java.nio.file.Path
@@ -16,9 +17,8 @@ class RecentlyModifiedControllerSpec extends Specification {
     @TempDir
     Path docs
 
-    def controller = new RecentlyModifiedController(
-            Stub(ConfigService) { getDocsDirectory() >> { docs.toString() } },
-            TestTemplates.ENGINE, new ObjectMapper())
+    ConfigService config = Stub(ConfigService) { getDocsDirectory() >> { docs.toString() } }
+    def controller = new RecentlyModifiedController(new RecentFiles(config), TestTemplates.ENGINE, new ObjectMapper())
 
     private void page(String name, long ageSeconds) {
         def file = docs.resolve(name)
@@ -65,11 +65,39 @@ class RecentlyModifiedControllerSpec extends Specification {
         html.body.contains("a/p1.md")
     }
 
+    def "hidden files and folders are left out"() {
+        given:
+        ["a.md", "b.md", ".hidden.md", ".git/c.md", "sub/.idea/d.md"].each { page(it, 0) }
+
+        expect:
+        new ObjectMapper().readValue(controller.locateRecentFiles(true).body, Map).results*.fileName.sort() ==
+                ["a.md", "b.md"]
+    }
+
+    def "the page shows the last result while it checks, and JSON is always fresh"() {
+        given:
+        page("old.md", 100)
+        controller.locateRecentFiles(true)
+        page("new.md", 0)
+
+        when:
+        def html = controller.locateRecentFiles(false)
+
+        then: "no redirect to what may no longer be the only match"
+        html.statusCode.value() == 200
+        html.body.contains("old.md")
+        !html.body.contains("new.md")
+        html.body.contains("/js/recent.js")
+
+        and:
+        controller.locateRecentFiles(true).body.contains("new.md")
+        controller.locateRecentFiles(false).body.contains("new.md")
+    }
+
     def "a folder that cannot be read is reported"() {
         given:
-        def broken = new RecentlyModifiedController(
-                Stub(ConfigService) { getDocsDirectory() >> { docs.resolve("missing").toString() } },
-                TestTemplates.ENGINE, new ObjectMapper())
+        def missing = Stub(ConfigService) { getDocsDirectory() >> { docs.resolve("missing").toString() } }
+        def broken = new RecentlyModifiedController(new RecentFiles(missing), TestTemplates.ENGINE, new ObjectMapper())
 
         expect:
         broken.locateRecentFiles(false).statusCode.value() == 500

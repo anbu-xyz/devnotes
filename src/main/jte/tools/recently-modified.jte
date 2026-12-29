@@ -5,6 +5,7 @@
 @param RecentlyModifiedList results
 @param List<String> extensions
 @param String searchPath
+@param boolean checking
 
 <!DOCTYPE html>
 <html lang="en">
@@ -21,7 +22,10 @@
     in directory <span>${searchPath}</span>
 @endif
 </h2>
-<div class="search-results">
+@if(checking)
+    <p id="recent-status">Checking for changes…</p>
+@endif
+<div class="search-results" id="recent-results">
     @if(results.results().isEmpty())
         <p>No results found</p>
     @else
@@ -42,6 +46,9 @@
     @endif
 </div>
 
+@if(checking)
+    <script src="/js/recent.js"></script>
+@endif
 </body>
 
 </html>
