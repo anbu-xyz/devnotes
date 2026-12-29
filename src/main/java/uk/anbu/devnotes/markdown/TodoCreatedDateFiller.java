@@ -88,10 +88,9 @@ public class TodoCreatedDateFiller {
             boolean isItemStart = stripped.startsWith("- ") || stripped.equals("-");
 
             // Detect leaving the items section: a non-item line at or above the item indent.
-            // When itemIndent is not yet known (== -1), treat any indent-0 line as the boundary.
-            boolean leavingItems = itemIndent >= 0
-                    ? (indent <= itemIndent && !isItemStart)
-                    : (indent == 0);
+            // A list need not be indented, so an item is never the boundary. Before the first item
+            // (itemIndent == -1) any other line at indent 0 is.
+            boolean leavingItems = !isItemStart && (itemIndent >= 0 ? indent <= itemIndent : indent == 0);
 
             if (leavingItems) {
                 if (currentItemFirstLine >= 0 && !currentItemHasCreated) {

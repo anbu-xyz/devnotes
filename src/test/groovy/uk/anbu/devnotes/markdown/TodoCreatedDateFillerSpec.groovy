@@ -305,4 +305,25 @@ items:
         then:
         result.count("created: ${TODAY_STR}") == 3
     }
+
+    def "items of a list written without indentation get created dates too"() {
+        given:
+        def yaml = """\
+title: t
+items:
+- summary: First
+  tags:
+  - one
+- summary: Second
+  created: 2020-01-01
+- summary: Third
+filters: none
+"""
+        when:
+        def result = TodoCreatedDateFiller.injectCreatedDates(yaml, TODAY)
+
+        then:
+        result == yaml.replace("- summary: First\n", "- summary: First\n  created: ${TODAY_STR}\n")
+                .replace("- summary: Third\n", "- summary: Third\n  created: ${TODAY_STR}\n")
+    }
 }
