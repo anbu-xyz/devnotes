@@ -2,6 +2,8 @@ package uk.anbu.devnotes.markdown.code.datablock;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonSetter;
+import com.fasterxml.jackson.annotation.Nulls;
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
 
@@ -33,6 +35,7 @@ public class YamlCodeblockConfig {
     @JsonProperty("hide-row-count")
     private boolean hideRowCount = false;
     @JsonProperty("columns-to-exclude")
+    @JsonSetter(nulls = Nulls.SKIP)
     private List<String> columnsToExclude = List.of();
     @JsonProperty("combine-single-column")
     private boolean combineSingleColumn = true;

@@ -125,4 +125,15 @@ column-formats:
         expect:
         new ObjectMapper().writeValueAsString(new YamlCodeblockConfig.ColumnFormatConfig()) == '{"number-format":null}'
     }
+
+    def "an empty columns-to-exclude key excludes nothing"() {
+        when:
+        def doc = render('''
+columns-to-exclude:
+query: select 1 as id, 'x' as name
+''')
+
+        then:
+        doc.select("th")*.text() == ["ID", "NAME"]
+    }
 }

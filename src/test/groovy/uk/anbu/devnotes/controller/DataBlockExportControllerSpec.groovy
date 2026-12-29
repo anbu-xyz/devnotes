@@ -451,5 +451,85 @@ query: SELECT amount_raw AS "£nav" FROM currency_trade WHERE id = 2
         wb?.close()
         ExchangeRates.clear()
     }
-}
 
+    def "each column type is written as a cell of a fitting kind"() {
+        given:
+        def yaml = """\
+source: folder/testDs
+query: >
+  SELECT true AS c1, CAST(1.5 AS DECIMAL(5,1)) AS c2, CAST(2.5 AS DOUBLE) AS c3,
+  DATE '2026-01-31' AS c4, TIMESTAMP '2026-01-31 10:15:00' AS c5, CAST(X'01' AS BLOB) AS c6,
+  CAST(NULL AS VARCHAR) AS "\$none", '' AS "\$blank"
+"""
+        def id = writeMdWith("types.md", yaml)
+
+        when:
+        def resp = doExport(newController(configServiceFor("testDs")), [markdownFile: "types.md", datablockId: id])
+        def wb = WorkbookFactory.create(new ByteArrayInputStream(resp.contentAsByteArray))
+        def row = wb.getSheetAt(0).getRow(1)
+
+        then:
+        row.getCell(0).booleanCellValue
+        row.getCell(1).numericCellValue == 1.5d
+        row.getCell(2).numericCellValue == 2.5d
+        row.getCell(3).stringCellValue == "2026-01-31"
+        row.getCell(4).stringCellValue == "2026-01-31T10:15"
+        row.getCell(5).stringCellValue == "<blob>"
+        row.getCell(6).cellType == CellType.BLANK
+        row.getCell(7).stringCellValue == ""
+
+        cleanup:
+        wb?.close()
+    }
+
+    def "an encrypted password is used once the key has been entered"() {
+        given:
+        def yaml = "source: secureDs\nquery: SELECT 1\n"
+        def id = writeMdWith("unlocked.md", yaml)
+        def cs = Stub(ConfigService) {
+            getDocsDirectory() >> tempDir.toString()
+            getDataSourceConfig("secureDs") >> new ConfigService.DataSourceConfig(
+                    "secureDs", h2Url, h2User, "ENC(aaaa==)")
+            isEncryptionKeySet() >> true
+        }
+
+        when:
+        doExport(newController(cs), [markdownFile: "unlocked.md", datablockId: id])
+
+        then: "the export goes on to connect"
+        thrown(IOException)
+    }
+
+    def "a block that cannot be run fails the export: #yaml"() {
+        given:
+        def id = writeMdWith("unusable.md", yaml)
+        def cs = Stub(ConfigService) {
+            getDocsDirectory() >> tempDir.toString()
+            getDataSourceConfig(_) >> null
+        }
+
+        when:
+        doExport(newController(cs), [markdownFile: "unusable.md", datablockId: id])
+
+        then:
+        def e = thrown(IOException)
+        e.message.contains(reason)
+
+        where:
+        yaml                                  | reason
+        "query: SELECT 1\n"                   | "'source' not specified"
+        "source: ''\nquery: SELECT 1\n"       | "'source' not specified"
+        "source: unknown\nquery: SELECT 1\n"  | "not configured"
+    }
+
+    def "blank request values count as missing, and an unreadable block is passed over"() {
+        given:
+        def yaml = "source: testDs\nquery: SELECT id FROM person\n"
+        tempDir.resolve("mixed.md").toFile().text = "```data\n[not yaml\n```\n\n```data\n${yaml}```\n"
+        def controller = newController(configServiceFor("testDs"))
+
+        expect:
+        doExport(controller, [markdownFile: " ", datablockId: "x"]).status == 400
+        doExport(controller, [markdownFile: "mixed.md", datablockId: checksumOf(yaml), params: null]).status == 200
+    }
+}

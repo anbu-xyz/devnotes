@@ -209,4 +209,19 @@ status: OPEN
         cleanup:
         editLockService.releaseLock("mine.md", "editor")
     }
+
+    def "a request without its query is refused: #method #path #body"() {
+        expect:
+        call(method, path, body).statusCode() == 400
+
+        where:
+        method | path      | body
+        "POST" | "/blocks" | [path: "mine.md"]
+        "POST" | ""        | [path: "nulls.md", title: "Nulls", blocks: [null]]
+    }
+
+    def "a page can be created before it has any query"() {
+        expect:
+        call("POST", "", [path: "empty.md", title: "Empty"]).statusCode() == 201
+    }
 }

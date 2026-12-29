@@ -240,4 +240,19 @@ query: SELECT 1
         json(call("/v3/api-docs")).paths.keySet().containsAll(
                 ["/api/v1/data-pages", "/api/v1/data-pages/page", "/api/v1/data-pages/results"])
     }
+
+    def "a page is read as Markdown with queries run when #refresh is asked for"() {
+        when:
+        def response = call("/api/v1/data-pages/markdown", [path: "trades.md", refresh: refresh])
+
+        then:
+        response.statusCode() == status
+
+        where:
+        refresh   | status
+        null      | 200
+        "missing" | 200
+        "all"     | 200
+        "never"   | 400
+    }
 }

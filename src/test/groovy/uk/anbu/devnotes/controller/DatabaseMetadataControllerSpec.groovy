@@ -10,7 +10,10 @@ import uk.anbu.devnotes.service.ConfigService
 
 import java.nio.file.Paths
 import java.sql.Connection
+import java.sql.DatabaseMetaData
+import java.sql.Driver
 import java.sql.DriverManager
+import java.sql.ResultSet
 
 class DatabaseMetadataControllerSpec extends Specification {
 
@@ -263,5 +266,73 @@ columns:
 
         then:
         doc.select(".db-meta-copy-btn").isEmpty()
+    }
+
+    def "a YAML without a table name is refused: #yaml"() {
+        expect:
+        controller.check("testds", yaml).contains("table.name")
+
+        where:
+        yaml << ["columns: {}", "table:\n  description: nameless"]
+    }
+
+    def "with no columns documented every column is undocumented"() {
+        when:
+        def doc = Jsoup.parse(controller.check("testds", "table:\n  name: instrument\ncolumns:"))
+
+        then:
+        doc.select(".db-meta-copy-btn").attr("data-yaml").readLines().count { it.endsWith(":") } == 3
+    }
+
+    def "the YAML to copy names the type the way #product needs it"() {
+        given:
+        def driver = metadataDriver(product)
+        DriverManager.registerDriver(driver)
+        def config = Stub(ConfigService) {
+            getDataSourceConfig("other") >> new ConfigService.DataSourceConfig("other", "jdbc:metadata-only:", "", "")
+        }
+        def resolver = new DirectoryCodeResolver(Paths.get("src/main/jte"))
+        def engine = TemplateEngine.create(resolver, Paths.get("src/main/jte"), ContentType.Html)
+
+        when:
+        def doc = Jsoup.parse(new DatabaseMetadataController(config, engine)
+                .check("other", "table:\n  name: item"))
+
+        then:
+        doc.select(".db-meta-copy-btn").attr("data-yaml").contains(field + ": ")
+
+        cleanup:
+        DriverManager.deregisterDriver(driver)
+
+        where:
+        product      | field
+        "Oracle"     | "oracle-type"
+        "PostgreSQL" | "db-type"
+    }
+
+    private ResultSet rows(List<Map> data) {
+        def at = -1
+        Stub(ResultSet) {
+            next() >> { ++at < data.size() }
+            getString(_ as String) >> { String name -> data[at][name] }
+        }
+    }
+
+    /** Stands in for a database with one table, as no Oracle or PostgreSQL server is here to ask. */
+    private Driver metadataDriver(String product) {
+        DatabaseMetaData meta = Stub(DatabaseMetaData) {
+            supportsSchemasInTableDefinitions() >> true
+            getDatabaseProductName() >> product
+            getSearchStringEscape() >> ""
+            getTables(_, _, _, _) >> { rows([[TABLE_SCHEM: "APP", TABLE_NAME: "ITEM", TABLE_TYPE: "TABLE"]]) }
+            getColumns(_, _, _, _) >> { rows([[COLUMN_NAME: "ID", TYPE_NAME: "INT"]]) }
+            getPrimaryKeys(_, _, _) >> { rows([]) }
+            getImportedKeys(_, _, _) >> { rows([]) }
+            getIndexInfo(_, _, _, _, _) >> { rows([]) }
+        }
+        Connection connection = Stub(Connection) { getMetaData() >> meta }
+        Stub(Driver) {
+            connect(_, _) >> { String url, Properties info -> url == "jdbc:metadata-only:" ? connection : null }
+        }
     }
 }
