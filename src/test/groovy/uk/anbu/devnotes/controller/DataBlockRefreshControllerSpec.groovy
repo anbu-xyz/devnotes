@@ -445,6 +445,65 @@ query: SELECT 1
                 .body.contains("not specified in data block")
     }
 
+    def "edit - changes only the edited block: #page"() {
+        given:
+        def file = tempDir.resolve("page.md")
+        Files.writeString(file, before)
+        def configService = Stub(ConfigService) { getDocsDirectory() >> tempDir.toString() }
+        def controller = new DataBlockRefreshController(configService, Stub(ExchangeRateService))
+
+        when:
+        def response = controller.editBlock([
+                markdownFile: "page.md",
+                blockId     : computeEditChecksum("source: ds\nquery: SELECT 1\n"),
+                newContent  : "source: ds\nquery: SELECT 2\n",
+                occurrence  : occurrence
+        ])
+
+        then:
+        response.statusCode == HttpStatus.OK
+        Files.readString(file) == after
+
+        where:
+        page << ["CRLF line endings", "in a list", "after a list marker", "in a quote", "the first twin",
+                 "the second twin", "unclosed"]
+        occurrence << [null, null, null, null, null, 1, null]
+        before << [
+                "a\r\n```data\r\nsource: ds\r\nquery: SELECT 1\r\n```\r\nb\r\n",
+                "- item\n\n  ```data\n  source: ds\n  query: SELECT 1\n  ```\n",
+                "1. ```data\n   source: ds\n   query: SELECT 1\n   ```\n",
+                "> ```data\n> source: ds\n> query: SELECT 1\n> ```\n",
+                twins(1, 1),
+                twins(1, 1),
+                "```data\nsource: ds\nquery: SELECT 1"
+        ]
+        after << [
+                "a\r\n```data\r\nsource: ds\r\nquery: SELECT 2\r\n```\r\nb\r\n",
+                "- item\n\n  ```data\n  source: ds\n  query: SELECT 2\n  ```\n",
+                "1. ```data\n   source: ds\n   query: SELECT 2\n   ```\n",
+                "> ```data\n> source: ds\n> query: SELECT 2\n> ```\n",
+                twins(2, 1),
+                twins(1, 2),
+                "```data\nsource: ds\nquery: SELECT 2\n"
+        ]
+    }
+
+    private static String twins(int first, int second) {
+        "```data\nsource: ds\nquery: SELECT ${first}\n```\n\n```data\nsource: ds\nquery: SELECT ${second}\n```\n"
+    }
+
+    def "edit - an occurrence the page does not have is not found"() {
+        given:
+        Files.writeString(tempDir.resolve("page.md"), twins(1, 1))
+        def configService = Stub(ConfigService) { getDocsDirectory() >> tempDir.toString() }
+        def controller = new DataBlockRefreshController(configService, Stub(ExchangeRateService))
+
+        expect:
+        controller.editBlock([markdownFile: "page.md", newContent: "x", occurrence: 2,
+                              blockId: computeEditChecksum("source: ds\nquery: SELECT 1\n")])
+                .statusCode == HttpStatus.NOT_FOUND
+    }
+
     // -------------------------------------------------------------------------
     // Helpers
     // -------------------------------------------------------------------------

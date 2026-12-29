@@ -7,6 +7,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.commonmark.node.FencedCodeBlock;
 import org.commonmark.node.HtmlBlock;
 import org.commonmark.node.Node;
+import org.commonmark.parser.IncludeSourceSpans;
 import org.commonmark.parser.Parser;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -19,6 +20,7 @@ import uk.anbu.devnotes.markdown.code.DataBlockTranslator;
 import uk.anbu.devnotes.module.GroovyRenderer;
 import uk.anbu.devnotes.service.ConfigService;
 import uk.anbu.devnotes.types.MarkdownFile;
+import uk.anbu.devnotes.util.FencedBlockRewriter;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -29,6 +31,9 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
+import java.util.List;
+import java.util.ArrayList;
 
 import static uk.anbu.devnotes.util.FileBasedCache.generateCacheFileName;
 import static uk.anbu.devnotes.util.FileBasedCache.generateHash;
@@ -100,35 +105,27 @@ public class GroovyRefreshController {
             }
 
             String rawMarkdown = Files.readString(mdPath);
-            var document = Parser.builder().build().parse(rawMarkdown);
+            var document = Parser.builder().includeSourceSpans(IncludeSourceSpans.BLOCKS).build()
+                    .parse(rawMarkdown);
             var mdFile = new MarkdownFile(Path.of(configService.getDocsDirectory()), markdownFileStr.get());
 
-            // Find matching groovy-exec block by hash
-            FencedCodeBlock matchedFcb = null;
-            for (Node node = document.getFirstChild(); node != null; node = node.getNext()) {
-                if (node instanceof FencedCodeBlock fcb && isGroovyBlock(fcb.getInfo())
-                        && blockId.get().equals(generateHash(fcb.getLiteral()))) {
-                    matchedFcb = fcb;
-                    break;
-                }
-            }
-            if (matchedFcb == null) {
+            // Find matching groovy-exec blocks by hash, wherever they are in the page
+            var matches = groovyBlocks(document, blockId.get());
+            // identical blocks share an id, so the page also says which of them was edited
+            var occurrence = body.get("occurrence") instanceof Number number ? number.intValue() : 0;
+            if (occurrence < 0 || occurrence >= matches.size()) {
                 return ResponseEntity.status(HttpStatus.NOT_FOUND).body("blockId not found in file");
             }
+            var matchedFcb = matches.get(occurrence);
 
-            // Delete the OLD cache file (keyed on the old literal's hash)
-            String oldCacheFileName = generateCacheFileName(mdFile, matchedFcb.getLiteral());
-            Files.deleteIfExists(Path.of(oldCacheFileName));
+            // Delete the OLD cache file (keyed on the old literal's hash), unless another block still uses it
+            if (matches.size() == 1) {
+                String oldCacheFileName = generateCacheFileName(mdFile, matchedFcb.getLiteral());
+                Files.deleteIfExists(Path.of(oldCacheFileName));
+            }
 
-            // Replace fence in raw markdown
-            String oldFence = DataBlockTranslator.reconstructFence(matchedFcb);
-            String safeNewContent = newContent.get().endsWith("\n") ? newContent.get() : newContent.get() + "\n";
-            String indent = " ".repeat(matchedFcb.getFenceIndent());
-            int fenceLen = matchedFcb.getOpeningFenceLength() != null ? matchedFcb.getOpeningFenceLength() : 3;
-            String fenceMarker = matchedFcb.getFenceCharacter().repeat(fenceLen);
-            String newFence = indent + fenceMarker + (matchedFcb.getInfo() != null ? matchedFcb.getInfo() : "") + "\n"
-                    + safeNewContent + indent + fenceMarker + "\n";
-            String updatedMarkdown = rawMarkdown.replace(oldFence, newFence);
+            var safeNewContent = newContent.get().lines().map(line -> line + "\n").collect(Collectors.joining());
+            var updatedMarkdown = FencedBlockRewriter.replaceContent(rawMarkdown, matchedFcb, safeNewContent);
             Files.writeString(mdPath, updatedMarkdown);
 
             // New last-modified time
@@ -203,5 +200,18 @@ public class GroovyRefreshController {
                 })
                 .orElseGet(() -> ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                         .body("failed to render groovy block"));
+    }
+
+    /** The groovy blocks with this id, in page order. */
+    private List<FencedCodeBlock> groovyBlocks(Node parent, String blockId) {
+        var found = new ArrayList<FencedCodeBlock>();
+        for (var node = parent.getFirstChild(); node != null; node = node.getNext()) {
+            if (node instanceof FencedCodeBlock fcb && isGroovyBlock(fcb.getInfo())
+                    && blockId.equals(generateHash(fcb.getLiteral()))) {
+                found.add(fcb);
+            }
+            found.addAll(groovyBlocks(node, blockId));
+        }
+        return found;
     }
 }

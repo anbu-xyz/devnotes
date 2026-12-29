@@ -457,5 +457,39 @@ class GroovyRefreshControllerSpec extends Specification {
     private static String groovyFenceFromLiteral(String literal) {
         "```groovy-exec\n${literal}```\n"
     }
-}
 
+    def "edit - changes only the chosen block, wherever it is, and keeps the line endings"() {
+        given:
+        def old = 'println "old"\n'
+        def page = { String second ->
+            "```groovy-exec\r\nprintln \"old\"\r\n```\r\n\r\n> ```groovy-exec\r\n> ${second}\r\n> ```\r\n"
+        }
+        def file = tempDir.resolve("twins.md")
+        Files.writeString(file, page('println "old"'))
+        def cache = Path.of(generateCacheFileName(new MarkdownFile(tempDir, "twins.md"), old))
+        Files.writeString(cache, "saved")
+
+        when:
+        def response = controller.editBlock([markdownFile: "twins.md", blockId: generateHash(old),
+                                             newContent: 'println "new"', occurrence: 1])
+
+        then:
+        response.statusCode == HttpStatus.OK
+        Files.readString(file) == page('println "new"')
+
+        and: "the other block still has its saved output"
+        Files.exists(cache)
+    }
+
+    def "edit - an occurrence the page does not have is not found: #occurrence"() {
+        given:
+        Files.writeString(tempDir.resolve("one.md"), "```groovy-exec\n1\n```\n")
+
+        expect:
+        controller.editBlock([markdownFile: "one.md", blockId: generateHash("1\n"), newContent: "2",
+                              occurrence: occurrence]).statusCode == HttpStatus.NOT_FOUND
+
+        where:
+        occurrence << [-1, 1]
+    }
+}

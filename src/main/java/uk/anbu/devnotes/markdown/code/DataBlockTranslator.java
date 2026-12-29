@@ -773,12 +773,4 @@ public class DataBlockTranslator {
                             Map<String, Object> sharedParams) {
         DataResultStore.delete(markdownFile, cacheKey(config, sharedParams));
     }
-
-    public static String reconstructFence(FencedCodeBlock fcb) {
-        String indent = " ".repeat(fcb.getFenceIndent());
-        int fenceLen = fcb.getOpeningFenceLength() != null ? fcb.getOpeningFenceLength() : 3;
-        String fenceMarker = fcb.getFenceCharacter().repeat(fenceLen);
-        String info = fcb.getInfo() != null ? fcb.getInfo() : "";
-        return indent + fenceMarker + info + "\n" + fcb.getLiteral() + indent + fenceMarker + "\n";
-    }
 }

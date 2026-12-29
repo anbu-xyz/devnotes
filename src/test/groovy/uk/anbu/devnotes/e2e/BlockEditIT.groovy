@@ -166,4 +166,24 @@ class BlockEditIT extends Specification {
         then:
         openEditor("groovy-block") == "println 'three'"
     }
+
+    def "editing the second of two identical blocks leaves the first alone"() {
+        given:
+        def query = "source: db\nquery: SELECT 'same' AS answer, 1 AS id"
+        def changed = "source: db\nquery: SELECT 'other' AS answer, 2 AS id"
+        Files.writeString(DOCS.resolve("twins.md"), "```data\n$query\n```\n\n- again:\n\n  ```data\n" +
+                query.readLines().collect { "  $it" }.join("\n") + "\n  ```\n")
+        page.navigate("/markdown?filename=twins.md")
+
+        when:
+        page.locator(".data-block-more-btn").nth(1).click()
+        page.locator(".data-block-menu a[data-action=edit]").nth(1).click()
+        page.locator("#block-editor-cm-mount .cm-content").waitFor()
+        save(changed)
+
+        then:
+        assertThat(page.locator(".data-block td").nth(2)).hasText("other")
+        Files.readString(DOCS.resolve("twins.md")).startsWith("```data\n$query\n```\n")
+        Files.readString(DOCS.resolve("twins.md")).contains("  query: SELECT 'other' AS answer, 2 AS id\n  ```")
+    }
 }

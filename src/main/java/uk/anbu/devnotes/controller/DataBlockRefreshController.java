@@ -6,6 +6,7 @@ import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import lombok.extern.slf4j.Slf4j;
 import org.commonmark.node.FencedCodeBlock;
 import org.commonmark.node.Node;
+import org.commonmark.parser.IncludeSourceSpans;
 import org.commonmark.parser.Parser;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -24,6 +25,7 @@ import uk.anbu.devnotes.service.DatasourceConfigResolver;
 import uk.anbu.devnotes.service.EncryptionService;
 import uk.anbu.devnotes.service.ExchangeRateService;
 import uk.anbu.devnotes.types.MarkdownFile;
+import uk.anbu.devnotes.util.FencedBlockRewriter;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -37,6 +39,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/datablock")
@@ -204,7 +207,7 @@ public class DataBlockRefreshController {
             }
 
             String rawMarkdown = Files.readString(mdPath);
-            var parser = Parser.builder().build();
+            var parser = Parser.builder().includeSourceSpans(IncludeSourceSpans.BLOCKS).build();
             var document = parser.parse(rawMarkdown);
 
             var mdFile = new MarkdownFile(Path.of(configService.getDocsDirectory()), markdownFileStr.get());
@@ -214,13 +217,15 @@ public class DataBlockRefreshController {
             YamlCodeblockConfig matchedConfig = null;
             Map<String, Object> sharedParams = null;
 
+            // identical blocks share an id, so the page also says which of them was edited
+            var toSkip = occurrence(body.get("occurrence"));
             for (var block : DataBlocks.read(document, queryParams(body.get("urlParams")))) {
                 if (block.config() == null) {
                     continue;
                 }
                 var params = new LinkedHashMap<>(block.sharedParams());
                 params.put(QueryParameters.EXCHANGE_RATES_VERSION, exchangeRateService.getVersion());
-                if (candidateChecksums(block.config(), params).contains(blockId.get())) {
+                if (candidateChecksums(block.config(), params).contains(blockId.get()) && toSkip-- == 0) {
                     matchedFcb = block.fence();
                     matchedConfig = block.config();
                     sharedParams = params;
@@ -238,15 +243,8 @@ public class DataBlockRefreshController {
                     exchangeRateService);
             translator.deleteCache(mdFile, matchedConfig, sharedParams);
 
-            // Replace the fence block in the raw markdown
-            String oldFence = DataBlockTranslator.reconstructFence(matchedFcb);
-            String safeNewContent = newContent.get().endsWith("\n") ? newContent.get() : newContent.get() + "\n";
-            String indent = " ".repeat(matchedFcb.getFenceIndent());
-            int fenceLen = matchedFcb.getOpeningFenceLength() != null ? matchedFcb.getOpeningFenceLength() : 3;
-            String fenceMarker = matchedFcb.getFenceCharacter().repeat(fenceLen);
-            String newFence = indent + fenceMarker + (matchedFcb.getInfo() != null ? matchedFcb.getInfo() : "") + "\n"
-                    + safeNewContent + indent + fenceMarker + "\n";
-            String updatedMarkdown = rawMarkdown.replace(oldFence, newFence);
+            var safeNewContent = newContent.get().lines().map(line -> line + "\n").collect(Collectors.joining());
+            var updatedMarkdown = FencedBlockRewriter.replaceContent(rawMarkdown, matchedFcb, safeNewContent);
             Files.writeString(mdPath, updatedMarkdown);
 
             // Read new last-modified time
@@ -274,6 +272,10 @@ public class DataBlockRefreshController {
             log.error("Error editing data block", e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("error: " + e.getMessage());
         }
+    }
+
+    private static int occurrence(Object value) {
+        return value instanceof Number number ? number.intValue() : 0;
     }
 
     private static Map<String, Object> queryParams(Object urlParams) {

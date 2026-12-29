@@ -1027,6 +1027,12 @@ function setupBlockEditorDialog() {
         }
 
         dialog.dataset.blockId = blockId;
+        // identical blocks share an id: say which of them this is
+        const sameId = Array.from(document.querySelectorAll(isData ? '.data-block' : '.groovy-block'))
+            .filter(block => (isData
+                ? (block.querySelector('table[data-datablock-id]') || block).getAttribute('data-datablock-id')
+                : block.getAttribute('data-groovy-id')) === blockId);
+        dialog.dataset.occurrence = String(Math.max(0, sameId.indexOf(targetBlock)));
         dialog._targetBlock = targetBlock;
         dialog._sourceElement = sourceElement;
         console.log('[Block Editor] Opening editor for block type:', dialog.dataset.blockType, 'blockId:', blockId);
@@ -1058,6 +1064,7 @@ function setupBlockEditorDialog() {
         const blockId = dialog.dataset.blockId || '';
         const blockType = dialog.dataset.blockType || '';
         const fileLastModified = (document.getElementById('md-last-modified-time-viewer') || {}).textContent?.trim() || '';
+        const occurrence = Number(dialog.dataset.occurrence || 0);
 
         const endpoint = blockType === 'groovy' ? '/groovy/edit' : '/datablock/edit';
         // data blocks are identified by their parameters too; the first of a repeated name wins, as on the server
@@ -1083,7 +1090,7 @@ function setupBlockEditorDialog() {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 credentials: 'same-origin',
-                body: JSON.stringify({ markdownFile, blockId, newContent, fileLastModified, urlParams })
+                body: JSON.stringify({ markdownFile, blockId, newContent, fileLastModified, urlParams, occurrence })
             });
 
             if (resp.status === 409) {

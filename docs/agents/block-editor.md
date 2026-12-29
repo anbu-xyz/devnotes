@@ -27,7 +27,7 @@ An **Edit** option in the **⋮** context menus of `data` and `groovy-exec` rend
 2. The dialog's `data-block-type` and `data-block-id` attributes are set; `dialog._targetBlock` holds a reference to the originating block element.
 3. `window.initBlockEditorCM(mountEl, sourceContent, lang)` is called and the dialog is opened with `showModal()`.
 4. **Cancel** closes the dialog and destroys the CM6 instance.
-5. **Save** POSTs `{markdownFile, blockId, newContent, fileLastModified, urlParams}` (where `fileLastModified` comes from `#md-last-modified-time-viewer`) to `/datablock/edit` or `/groovy/edit`.
+5. **Save** POSTs `{markdownFile, blockId, newContent, fileLastModified, urlParams, occurrence}` (where `fileLastModified` comes from `#md-last-modified-time-viewer`) to `/datablock/edit` or `/groovy/edit`.
    - **409 Conflict** → show inline error *"File was modified externally since this page loaded. Reload the page and try again."* without closing.
    - **2xx success** → read `X-File-Last-Modified` response header; update `#md-last-modified-time-viewer`; destroy CM6; close dialog; replace `dialog._targetBlock` in the DOM with the returned HTML; re-call `setupDataBlockControls()` / `setupGroovyBlockControls()`.
    - **Other failure** → show error message inside dialog without closing.
@@ -41,6 +41,7 @@ An **Edit** option in the **⋮** context menus of `data` and `groovy-exec` rend
 | `newContent` | yes | Replacement YAML content for the fence body |
 | `urlParams` | no | The page's URL query parameters; `filename` and `edit` are ignored. Needed to recompute `blockId` |
 | `fileLastModified` | no | `"yyyy-MM-dd HH:mm:ss"` timestamp from the client; triggers 409 if stale |
+| `occurrence` | no | Which of the blocks sharing `blockId` was edited, counted from 0 in page order (default 0) |
 
 Server logic:
 1. Validate inputs; resolve path; `400` if absent.
@@ -48,7 +49,7 @@ Server logic:
 3. Parse the markdown; walk `FencedCodeBlock` nodes; **re-derive shared params** by seeding the registry with `urlParams`, then replaying all `parameter` blocks that appear before the target `data` block in document order (same registry walk as the normal page render), then augment with `__exchangeRatesVersion`.
 4. Match the target `data` block by `checksum(sharedParams)` == `blockId`.
 5. Delete the old cache file via `DataBlockTranslator.deleteCache(mdFile, config, sharedParams)`.
-6. Reconstruct the old fence text; replace with a new fence using the same delimiters and `newContent`; write back to disk.
+6. `FencedBlockRewriter.replaceContent` swaps the lines inside the matched fence, found by its source spans, keeping the fence lines, list indentation, quote marks and line endings; write back to disk.
 7. Re-derive shared params for the *new* content (replay parameter blocks before the replaced block), then call `dataBlockTranslator.renderDataBlockFreshFromYaml(newContent, mdFile, sharedParams)`.
 8. Return `200 text/html` with the rendered HTML fragment and `X-File-Last-Modified` header.
 
@@ -60,8 +61,9 @@ Server logic:
 | `blockId` | yes | `generateHash(literal)` of the target groovy-exec block |
 | `newContent` | yes | Replacement script content for the fence body |
 | `fileLastModified` | no | `"yyyy-MM-dd HH:mm:ss"` timestamp from the client; triggers 409 if stale |
+| `occurrence` | no | As for data blocks |
 
-Server logic mirrors the data-block variant but matches by `generateHash(fcb.getLiteral()).equals(blockId)`, deletes the old cache file keyed on the old literal's hash, then calls `groovyRenderer.renderResultFresh(newFcb, newCacheFileName, newGroovyId)` with the new literal's hash.
+Server logic mirrors the data-block variant but matches by `generateHash(fcb.getLiteral()).equals(blockId)`, deletes the old cache file keyed on the old literal's hash, then calls `groovyRenderer.renderResultFresh(newFcb, newCacheFileName, newGroovyId)` with the new literal's hash. Blocks are found at any depth, and the old cache file is kept while another block has the same script.
 
 **Bug fix bundled in this change:** `GroovyRefreshController.isGroovyBlock` was incorrectly matching on `"groovy"` instead of `"groovy-exec"`; corrected to `"groovy-exec".equals(info)`.
 
@@ -75,7 +77,8 @@ Server logic mirrors the data-block variant but matches by `generateHash(fcb.get
 | `static/js/markdown.js` | `setupBlockEditorDialog()` - delegates Edit clicks; reads source; opens CM6 dialog; Save/Cancel handlers; DOM swap on success |
 | `controller/DataBlockRefreshController.java` | `POST /datablock/edit` - conflict check, shared-param re-derivation, fence replacement, fresh render, `X-File-Last-Modified` header |
 | `controller/GroovyRefreshController.java` | `POST /groovy/edit` - same pattern for groovy blocks; `isGroovyBlock` bug fix |
-| `markdown/code/DataBlockTranslator.java` | `deleteCache(MarkdownFile, String)` static helper; `reconstructFence(FencedCodeBlock)` static helper |
+| `markdown/code/DataBlockTranslator.java` | `deleteCache(MarkdownFile, String)` static helper |
+| `util/FencedBlockRewriter.java` | Replaces the content of one fenced block in the page text |
 | `static/css/style.css` | `#block-editor-dialog`, `.block-editor-title`, `#block-editor-cm-mount`, `.block-editor-actions`, `.block-editor-error` |
 
 ---

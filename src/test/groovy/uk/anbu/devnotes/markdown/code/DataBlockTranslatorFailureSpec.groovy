@@ -229,12 +229,4 @@ class DataBlockTranslatorFailureSpec extends Specification {
         where:
         source << [null, " ", "database/db"]
     }
-
-    def "rebuilds a fenced block from the parsed node"() {
-        given:
-        def markdown = "~~~~data\nquery: x\n~~~~\n"
-
-        expect:
-        DataBlockTranslator.reconstructFence(Parser.builder().build().parse(markdown).firstChild) == markdown
-    }
 }
