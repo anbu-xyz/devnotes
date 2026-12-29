@@ -55,6 +55,10 @@ POST /api/v1/data-pages/results
 
 The page is not changed. `rows` holds values, `display` the text the page shows.
 
+A block can format a column by name under `column-formats`: `number-format: "#,##0.00"`,
+`template: "{value} ({other_column})"`, `link: "https://host/item?id={value}"` or
+`format: json-pretty`.
+
 ## 4. Find tables and columns
 
 Do not guess names.

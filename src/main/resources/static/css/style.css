@@ -302,6 +302,12 @@ body.show-block-ids .block-id-display {
     text-align: right;
 }
 
+.data-block-json {
+    margin: 0;
+    text-align: left;
+    white-space: pre-wrap;
+}
+
 .data-block-status-row, .data-block-status-cell {
     border: none;
     text-align: right;

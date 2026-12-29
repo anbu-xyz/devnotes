@@ -686,6 +686,33 @@ Columns without a `column-formats` entry fall back to the built-in defaults:
 | Key                                  | Type                    | Description                                         |
 |--------------------------------------|-------------------------|-----------------------------------------------------|
 | `column-formats.<col>.number-format` | `DecimalFormat` pattern | Format applied to any `Number` value in that column |
+| `column-formats.<col>.template`      | text                    | Replaces the cell text                              |
+| `column-formats.<col>.link`          | address                 | Makes the cell a link that opens in a new tab       |
+| `column-formats.<col>.format`        | `json-pretty`           | Shows a JSON object or array indented               |
+
+**Templates and links:**
+
+````
+```data
+source: datasource1
+query: SELECT object_id, name, status, payload FROM objects
+
+column-formats:
+  object_id:
+    link: "http://uat.view.com?object_id={value}"
+  name:
+    template: "{value} ({status})"
+  payload:
+    format: json-pretty
+```
+````
+
+- `{value}` is the cell's own column; `{other_column}` is another shown column of the same row. A name
+  that matches no column stays as written.
+- In a link, values are URL-encoded and without number formatting. A link that is a single
+  placeholder, such as `"{url}"`, uses the value as it is.
+- Only `http:`, `https:`, `mailto:` and `/...` addresses are linked.
+- A null cell stays `(null)`. The Excel export keeps the raw values.
 
 #### Currency-symbol column conversion
 

@@ -71,17 +71,25 @@ without running the query. The rates version is part of the block id only.
 | Sub-key | Type | Description |
 |---|---|---|
 | `number-format` | `java.text.DecimalFormat` pattern | Applied to any `Number` value in that column, e.g. `"#,##0.00"` |
+| `template` | text with `{value}` / `{column}` | Replaces the cell text; placeholders get the formatted values |
+| `link` | address with placeholders | Wraps the cell in a link; values are raw and URL-encoded, unless the link is a single placeholder. Only `http`, `https`, `mailto`, `/...` |
+| `format` | `json-pretty` | Indents a JSON object or array, after `template` |
+
+The last three are not applied to null or blob values, are not in the block id when unset, and keep a
+single column from being combined into one line. They do not affect the rows cache or the Excel export.
+The data page API's `display` has the text after them, without the link.
 
 Columns without an entry fall back to the existing defaults (`%,.2f` for float/decimal types,
 plain `toString()` for integers). The design is intentionally open for future format types
-(`date-format`, `string-transform`, ...) by adding fields to `ColumnFormatConfig`.
+(`date-format`, ...) by adding fields to `ColumnFormatConfig`.
 
 **Key files:**
 
 | File | Role |
 |---|---|
 | `markdown/code/datablock/YamlCodeblockConfig.ColumnFormatConfig` | POJO holding format fields |
-| `markdown/code/DataBlockTranslator.createTdTag` | Applies formats when rendering each `<td>` |
+| `markdown/code/DataBlockTranslator.rowCell` | Applies formats to one cell of a row |
+| `markdown/code/datablock/ColumnFormatter` | Placeholders, link safety, JSON indenting |
 | `markdown/code/DataBlockTranslator.findFormatConfig` | Case-insensitive column-name lookup |
 
 ## Parameter Registry

@@ -200,7 +200,7 @@ public class DataPageService {
             var texts = new ArrayList<String>();
             for (var column : columns) {
                 var value = row.get(column.name());
-                texts.add(DataBlockTranslator.cell(column.name(), value, formats).text());
+                texts.add(DataBlockTranslator.rowCell(column.name(), row, formats).text());
                 if (value instanceof DataResult.BlobSize) {
                     values.add(value.toString());
                 } else if (column.currency() != null && value != null) {

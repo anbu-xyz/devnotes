@@ -3,6 +3,7 @@ package uk.anbu.devnotes.markdown.code;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import j2html.tags.ContainerTag;
+import j2html.tags.DomContent;
 import j2html.tags.specialized.TdTag;
 import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
@@ -16,6 +17,7 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.datasource.SingleConnectionDataSource;
 import uk.anbu.devnotes.cash.CurrencyCodes;
 import uk.anbu.devnotes.cash.ExchangeRates;
+import uk.anbu.devnotes.markdown.code.datablock.ColumnFormatter;
 import uk.anbu.devnotes.markdown.code.datablock.DataResult;
 import uk.anbu.devnotes.markdown.code.datablock.DataResult.BlobSize;
 import uk.anbu.devnotes.markdown.code.datablock.DataResultStore;
@@ -186,19 +188,21 @@ public class DataBlockTranslator {
     private static Node render(YamlCodeblockConfig config, DataResult result, Map<String, Object> sharedParams) {
         var rows = result.toRows();
         boolean maxRowsReached = result.truncated();
-        cleanNullColumns(rows);
-        if (rows.isEmpty() || rows.getFirst().isEmpty()) {
+        var visible = nonNullColumns(rows);
+        if (visible.isEmpty()) {
             return toHtmlBlock(span());
         }
 
         // If columns not provided, infer from first row
-        var columns = readColumnsData(config, rows);
+        var columns = readColumnsData(config, visible);
 
-        if (columns.size() == 1 && config.isCombineSingleColumn()) {
+        // a column with its own formatter needs a cell for each value
+        if (columns.size() == 1 && config.isCombineSingleColumn()
+                && !hasCustomFormat(visible.getFirst(), config.getColumnFormats())) {
             return combineIfSingleColumn(rows, maxRowsReached, config.checksum(sharedParams), sharedParams);
         }
 
-        return htmlFallbackTable(config, rows, maxRowsReached, sharedParams);
+        return htmlFallbackTable(config, visible, rows, maxRowsReached, sharedParams);
     }
 
     private static Node errorBlock(YamlCodeblockConfig config, String mdName,
@@ -265,36 +269,34 @@ public class DataBlockTranslator {
         return toHtmlBlock(wrapper);
     }
 
-    private static void cleanNullColumns(List<LinkedHashMap<String, Object>> rows) {
-        var allColumns = new ArrayList<>(rows.isEmpty() ? List.of() : rows.getFirst().keySet());
-        for (String col : allColumns) {
-            boolean allNull = true;
-            for (Map<String, Object> row : rows) {
-                if (row.get(col) != null) {
-                    allNull = false;
-                    break;
-                }
-            }
-            if (allNull) {
-                for (Map<String, Object> row : rows) {
-                    row.remove(col);
-                }
-            }
+    /** The columns with a value in some row. The others are not shown. */
+    private static List<String> nonNullColumns(List<LinkedHashMap<String, Object>> rows) {
+        if (rows.isEmpty()) {
+            return List.of();
         }
+        return rows.getFirst().keySet().stream()
+                .filter(col -> rows.stream().anyMatch(row -> row.get(col) != null))
+                .toList();
     }
 
-    private static List<String> readColumnsData(YamlCodeblockConfig config, List<LinkedHashMap<String, Object>> rows) {
+    private static boolean hasCustomFormat(String col,
+                                           Map<String, YamlCodeblockConfig.ColumnFormatConfig> columnFormats) {
+        var fmt = findFormatConfig(col, columnFormats);
+        return fmt != null && (isSet(fmt.getTemplate()) || isSet(fmt.getLink()) || isSet(fmt.getFormat()));
+    }
+
+    private static boolean isSet(String setting) {
+        return setting != null && !setting.isBlank();
+    }
+
+    private static List<String> readColumnsData(YamlCodeblockConfig config, List<String> visible) {
         var options = config.getOptions();
         List<String> columns = null;
         if (options != null && options.getColumns() != null && !options.getColumns().isEmpty()) {
             columns = new ArrayList<>(options.getColumns());
         }
         if (columns == null) {
-            columns = new ArrayList<>();
-            if (!rows.isEmpty()) {
-                // preserve insertion order from the map
-                columns.addAll(rows.getFirst().keySet());
-            }
+            columns = new ArrayList<>(visible);
         }
         if (config.getColumnsToExclude() != null && !config.getColumnsToExclude().isEmpty()) {
             columns.removeAll(config.getColumnsToExclude());
@@ -385,18 +387,18 @@ public class DataBlockTranslator {
     }
 
     private static HtmlBlock htmlFallbackTable(YamlCodeblockConfig config,
+                                               List<String> columns,
                                                List<LinkedHashMap<String, Object>> rows,
                                                boolean maxRowsReached,
                                                Map<String, Object> sharedParams) {
         if (config.isTranspose()) {
-            return transposedViewTable(config, rows, maxRowsReached, sharedParams);
+            return transposedViewTable(config, columns, rows, maxRowsReached, sharedParams);
         }
         var tableTag = table()
                 .attr("data-datablock-id", config.checksum(sharedParams))
                 .attr("data-datablock-params", jsonStringify(sharedParams))
                 .withClass("data-block-table");
 
-        var columns = rows.getFirst().keySet();
         // thead
         var header = config.getHeader() == null ? "" : config.getHeader();
         ContainerTag<?> theadTag = thead();
@@ -451,6 +453,7 @@ public class DataBlockTranslator {
     }
 
     private static HtmlBlock transposedViewTable(YamlCodeblockConfig config,
+                                                 List<String> columns,
                                                  List<LinkedHashMap<String, Object>> rows,
                                                  boolean maxRowsReached,
                                                  Map<String, Object> sharedParams) {
@@ -458,7 +461,6 @@ public class DataBlockTranslator {
                 .attr("data-datablock-id", config.checksum(sharedParams))
                 .attr("data-datablock-params", jsonStringify(sharedParams))
                 .withClasses("data-block-table", "transpose");
-        var columns = rows.getFirst().keySet();
         for (String col : columns) {
             ContainerTag<?> rowTag = tr().withClass("data-block-data-row");
             rowTag.with(th().withText(col));
@@ -502,13 +504,21 @@ public class DataBlockTranslator {
     }
 
     /** How one value is shown: its text, and the CSS class and tooltip of its cell, if any. */
-    public record Cell(String text, String cssClass, String title) {
+    public record Cell(String text, String cssClass, String title, String href, boolean preformatted) {
+        Cell(String text, String cssClass, String title) {
+            this(text, cssClass, title, null, false);
+        }
     }
 
     private static TdTag createTdTag(String col, Map<String, Object> row,
                                       Map<String, YamlCodeblockConfig.ColumnFormatConfig> columnFormats) {
-        var cell = cell(col, row.get(col), columnFormats);
-        var tag = td().withText(cell.text());
+        var cell = rowCell(col, row, columnFormats);
+        var tag = td();
+        DomContent content = cell.preformatted()
+                ? pre(cell.text()).withClass("data-block-json")
+                : text(cell.text());
+        tag.with(cell.href() == null ? content
+                : a().withHref(cell.href()).withTarget("_blank").withRel("noopener noreferrer").with(content));
         if (cell.cssClass() != null) {
             tag.withClass(cell.cssClass());
         }
@@ -518,8 +528,49 @@ public class DataBlockTranslator {
         return tag;
     }
 
-    public static Cell cell(String col, Object v,
+    /** The column's cell in this row, with its template, link and format applied. */
+    public static Cell rowCell(String col, Map<String, ?> row,
                             Map<String, YamlCodeblockConfig.ColumnFormatConfig> columnFormats) {
+        Object v = row.get(col);
+        var plain = cell(col, v, columnFormats);
+        var fmt = findFormatConfig(col, columnFormats);
+        if (fmt == null || v == null || v instanceof BlobSize) {
+            return plain;
+        }
+
+        var text = plain.text();
+        if (isSet(fmt.getTemplate())) {
+            text = ColumnFormatter.template(fmt.getTemplate(), name -> columnNamed(name, col, row)
+                    .map(other -> other.equals(col) ? plain.text()
+                            : row.get(other) == null ? "" : cell(other, row.get(other), columnFormats).text()));
+        }
+        var pretty = "json-pretty".equalsIgnoreCase(fmt.getFormat())
+                ? ColumnFormatter.prettyJson(text)
+                : Optional.<String>empty();
+        var href = isSet(fmt.getLink())
+                ? ColumnFormatter.link(fmt.getLink(), name -> columnNamed(name, col, row)
+                        .map(other -> asWritten(row.get(other)))).orElse(null)
+                : null;
+        return new Cell(pretty.orElse(text), plain.cssClass(), plain.title(), href, pretty.isPresent());
+    }
+
+    /** The column a placeholder names: {@code value} is the column being formatted. */
+    private static Optional<String> columnNamed(String name, String col, Map<String, ?> row) {
+        if ("value".equalsIgnoreCase(name)) {
+            return Optional.of(col);
+        }
+        return row.keySet().stream().filter(name::equalsIgnoreCase).findFirst();
+    }
+
+    private static String asWritten(Object value) {
+        if (value == null) {
+            return "";
+        }
+        return value instanceof Number ? new BigDecimal(value.toString()).toPlainString() : value.toString();
+    }
+
+    public static Cell cell(String col, Object v,
+                                  Map<String, YamlCodeblockConfig.ColumnFormatConfig> columnFormats) {
         // Currency-symbol column conversion
         Optional<String> targetCurrency = resolveTargetCurrency(col);
         if (targetCurrency.isPresent() && v != null && !v.toString().isBlank()) {

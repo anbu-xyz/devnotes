@@ -88,7 +88,17 @@ public class YamlCodeblockConfig {
          */
         @JsonProperty("number-format")
         private String numberFormat;
-        // Future: dateFormat, stringTransform, ...
+
+        // left out of the checksum when unset, so blocks without them keep their ids
+        /** Replaces the cell text; {@code {column}} stands for a value of the row. */
+        @JsonInclude(JsonInclude.Include.NON_EMPTY)
+        private String template;
+        /** Makes the cell a link to this address, with placeholders as in {@code template}. */
+        @JsonInclude(JsonInclude.Include.NON_EMPTY)
+        private String link;
+        /** {@code json-pretty} shows JSON indented. */
+        @JsonInclude(JsonInclude.Include.NON_EMPTY)
+        private String format;
     }
 
     public String checksum() {
