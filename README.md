@@ -1309,6 +1309,12 @@ Dropping plain YAML files (with only `question` and `answer`) into the `config/f
 directory is enough to create new cards. Missing SM-2 fields default to
 `easeFactor=2.5`, `interval=1`, and all counts to `0`.
 
+### Link Audit
+
+**Tools → Link Audit** (`/tools/link-audit`) lists broken links, `[[names]]` that several pages have, and
+pages nothing links to. A link can be pointed at another page, removed (its text stays) or, if its
+page is missing, the page created. Each change is shown before it is written, and only that link changes.
+
 ### Exclusive Edit Locking
 
 When you open a Markdown file for editing, the server takes an **exclusive edit lock** for that

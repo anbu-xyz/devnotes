@@ -39,6 +39,13 @@ public class WikiPageIndex {
         this.currentFolder = current.substring(0, current.lastIndexOf('/') + 1);
     }
 
+    /** The same pages, as seen from another page. The folder is not read again. */
+    public WikiPageIndex forPage(String file) {
+        var index = new WikiPageIndex(docsDirectory, file);
+        index.pages = pages();
+        return index;
+    }
+
     /** Empty when the name cannot be a page, for example when it contains {@code ..}. */
     public Optional<Target> resolve(String name) {
         var path = name.strip().replace('\\', '/').replaceFirst("^/+", "");
@@ -72,7 +79,8 @@ public class WikiPageIndex {
                 .or(() -> pages().stream().filter(page::equalsIgnoreCase).sorted().findFirst());
     }
 
-    private List<String> pages() {
+    /** Every page, as a path from the docs folder. */
+    public List<String> pages() {
         if (pages == null) {
             pages = scan();
         }

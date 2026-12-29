@@ -102,6 +102,11 @@
             <span class="tool-name">Image Audit</span>
             <span class="tool-description">Find unused images and broken links</span>
         </a>
+        <a href="/tools/link-audit" class="tool-card">
+            <i class="fas fa-link"></i>
+            <span class="tool-name">Link Audit</span>
+            <span class="tool-description">Fix broken and ambiguous links between pages</span>
+        </a>
     </div>
 </section>
 
