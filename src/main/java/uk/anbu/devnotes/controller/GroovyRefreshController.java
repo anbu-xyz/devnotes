@@ -21,6 +21,7 @@ import uk.anbu.devnotes.module.GroovyRenderer;
 import uk.anbu.devnotes.service.ConfigService;
 import uk.anbu.devnotes.types.MarkdownFile;
 import uk.anbu.devnotes.util.FencedBlockRewriter;
+import uk.anbu.devnotes.util.FencedBlocks;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -33,7 +34,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.List;
-import java.util.ArrayList;
 
 import static uk.anbu.devnotes.util.FileBasedCache.generateCacheFileName;
 import static uk.anbu.devnotes.util.FileBasedCache.generateHash;
@@ -176,14 +176,9 @@ public class GroovyRefreshController {
     }
 
     private Optional<ResponseEntity<String>> findAndRender(Node document, MarkdownFile mdFile, String groovyId) {
-        for (var node = document.getFirstChild(); node != null; node = node.getNext()) {
-            if (node instanceof FencedCodeBlock fcb
-                    && isGroovyBlock(fcb.getInfo())
-                    && groovyId.equals(generateHash(fcb.getLiteral()))) {
-                return Optional.of(renderMatchedBlock(fcb, mdFile, groovyId));
-            }
-        }
-        return Optional.empty();
+        return groovyBlocks(document, groovyId).stream()
+                .findFirst()
+                .map(fcb -> renderMatchedBlock(fcb, mdFile, groovyId));
     }
 
     private static boolean isGroovyBlock(String info) {
@@ -203,15 +198,9 @@ public class GroovyRefreshController {
     }
 
     /** The groovy blocks with this id, in page order. */
-    private List<FencedCodeBlock> groovyBlocks(Node parent, String blockId) {
-        var found = new ArrayList<FencedCodeBlock>();
-        for (var node = parent.getFirstChild(); node != null; node = node.getNext()) {
-            if (node instanceof FencedCodeBlock fcb && isGroovyBlock(fcb.getInfo())
-                    && blockId.equals(generateHash(fcb.getLiteral()))) {
-                found.add(fcb);
-            }
-            found.addAll(groovyBlocks(node, blockId));
-        }
-        return found;
+    private List<FencedCodeBlock> groovyBlocks(Node document, String blockId) {
+        return FencedBlocks.in(document).stream()
+                .filter(fcb -> isGroovyBlock(fcb.getInfo()) && blockId.equals(generateHash(fcb.getLiteral())))
+                .toList();
     }
 }

@@ -184,4 +184,23 @@ class RestBlockRefreshControllerSpec extends Specification {
         Files.exists(cacheFile)
         !Files.readString(cacheFile).contains("stale")
     }
+
+    def "a block #place can be refreshed"() {
+        given:
+        wireMock.stubFor(get(urlEqualTo("/nested")).willReturn(aResponse().withBody('[{"name":"Nested"}]')))
+        def yaml = "url: http://localhost:${port()}/nested\n"
+        Files.writeString(tempDir.resolve("nested.md"), before + "```rest\n" + indent + yaml + indent + "```\n")
+
+        when:
+        def response = controller.renderFragment([markdownFile: "nested.md", restblockId: computeChecksum(yaml)])
+
+        then:
+        response.statusCode == HttpStatus.OK
+        response.body.contains("Nested")
+
+        where:
+        place        | before       | indent
+        "in a list"  | "- item\n\n  " | "  "
+        "in a quote" | "> "         | "> "
+    }
 }

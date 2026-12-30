@@ -59,7 +59,7 @@ in `markdown.js`):
 |---|---|
 | `markdown/code/restblock/RestCodeblockConfig.java` | Jackson POJO (`@Data`, `@JsonIgnoreProperties`) with `checksum()` method; nested `RestOptions`, `ColumnFormatConfig`, `Output` |
 | `markdown/code/RestBlockTranslator.java` | Stateless translator; `translate`, `executeHttpRequest`, `extractWithJsonPath`, `normalizeToRows`, `buildHtmlTable`, `buildFromTemplate`, `cacheFilePath` |
-| `controller/RestBlockRefreshController.java` | `POST /restblock/fragment` - find matching block by checksum, delete cache, re-execute, return HTML fragment |
+| `controller/RestBlockRefreshController.java` | `POST /restblock/fragment` - find matching block by checksum (at any depth, so also in lists and quotes), delete cache, re-execute, return HTML fragment |
 | `static/css/style.css` | `.rest-block*` classes (table, nested table, error, status row, ⋮ controls/menu); `pre:has(> code.language-hidden-rest)` hides source by default |
 | `static/js/markdown.js` | `setupRestBlockControls`, `setupRestBlockMenuToggle`, `setupRestBlockActionHandler`, `showRestBlockError`, `setRestBlockBusy` |
 | `test/.../RestBlockTranslatorSpec.groovy` | 26 Spock feature methods (GET/POST, JSONPath, columns, row-limit, headers, HTTP errors, malformed JSON, nested tables, caching, number-format, jte template, normalizeToRows unit tests) |

@@ -492,4 +492,24 @@ class GroovyRefreshControllerSpec extends Specification {
         where:
         occurrence << [-1, 1]
     }
+
+    def "a block #place can be refreshed"() {
+        given:
+        def literal = groovyLiteral("html", '"<b>nested</b>"')
+        def body = literal.readLines().collect { indent + it + "\n" }.join()
+        Files.writeString(tempDir.resolve("nested.md"), before + "```groovy-exec\n" + body + indent + "```\n")
+
+        when:
+        def response = controller.renderFragment([markdownFile: "nested.md",
+                                                  groovyId: generateHash(literal)])
+
+        then:
+        response.statusCode == HttpStatus.OK
+        response.body.contains("<b>nested</b>")
+
+        where:
+        place        | before        | indent
+        "in a list"  | "- item\n\n  " | "  "
+        "in a quote" | "> "          | "> "
+    }
 }

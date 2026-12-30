@@ -7,7 +7,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.commonmark.node.FencedCodeBlock;
 import org.commonmark.node.HtmlBlock;
-import org.commonmark.node.Node;
 import org.commonmark.parser.Parser;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -20,6 +19,7 @@ import uk.anbu.devnotes.markdown.code.RestBlockTranslator;
 import uk.anbu.devnotes.markdown.code.restblock.RestCodeblockConfig;
 import uk.anbu.devnotes.service.ConfigService;
 import uk.anbu.devnotes.types.MarkdownFile;
+import uk.anbu.devnotes.util.FencedBlocks;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -65,14 +65,12 @@ public class RestBlockRefreshController {
             var parser = Parser.builder().build();
             var document = parser.parse(content);
 
-            for (Node node = document.getFirstChild(); node != null; node = node.getNext()) {
-                if (node instanceof FencedCodeBlock fcb) {
-                    var info = fcb.getInfo();
-                    if (info != null && info.trim().equals("rest")) {
-                        var response = constructResponseOfRestblock(fcb, restblockId, mdFile);
-                        if (response != null) {
-                            return response;
-                        }
+            for (var fcb : FencedBlocks.in(document)) {
+                var info = fcb.getInfo();
+                if (info != null && info.trim().equals("rest")) {
+                    var response = constructResponseOfRestblock(fcb, restblockId, mdFile);
+                    if (response != null) {
+                        return response;
                     }
                 }
             }

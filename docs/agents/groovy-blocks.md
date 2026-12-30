@@ -63,7 +63,7 @@ two-item dropdown into every `.groovy-block`:
 | `markdown/code/groovyblock/GroovyCodeblockConfig.java` | Jackson POJO (`output`, `cache-enabled`, `controls-enabled`) for YAML-header deserialisation |
 | `module/GroovyRenderer.java` | `renderResultWrapped` - wraps output in groovy-block div; `renderResultFresh` - deletes cache then re-executes; `parseYamlConfig` - parses YAML header; `convertNodeToHtml` - serialises any AST node to HTML |
 | `markdown/code/CodeBlockTransformer.java` | Computes `groovyId` via `FileBasedCache.generateHash`; calls `renderResultWrapped`; matches `"groovy-exec"` fence info |
-| `controller/GroovyRefreshController.java` | `POST /groovy/fragment` - find-by-hash, force-refresh, return HTML fragment; `POST /groovy/edit` - inline block edit (replace source, re-render, return fragment + `X-File-Last-Modified`) |
+| `controller/GroovyRefreshController.java` | `POST /groovy/fragment` - find-by-hash (at any depth, so also in lists and quotes), force-refresh, return HTML fragment; `POST /groovy/edit` - inline block edit (replace source, re-render, return fragment + `X-File-Last-Modified`) |
 | `util/FileBasedCache.java` | `generateHash` (now `public`) - 16-char SHA-256 hex used as block ID and cache-file suffix |
 | `static/js/markdown.js` | `setupGroovyBlockControls`, `setupGroovyBlockMenuToggle`, `setupGroovyBlockActionHandler`, `showGroovyError`, `setGroovyBlockBusy` |
 | `static/css/style.css` | `.groovy-block`, `.groovy-block-controls`, `.groovy-block-menu`, `.groovy-block-more-btn`, `.groovy-text-output` |
