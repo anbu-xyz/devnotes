@@ -50,6 +50,9 @@ autosaved to `<docsDirectory>/config/groovy-playground/` on every keystroke (deb
 The script re-executes automatically as the user types (debounced 800 ms); **Ctrl+Enter**
 triggers an immediate run without waiting for the debounce.
 
+The Groovy and JavaScript playgrounds share `static/js/playground.js` and `static/css/playground.css`. The page
+sets `data-playground` on `<body>`; default mode, default script and running while typing are per playground there.
+
 **Key files:**
 
 | File | Role |

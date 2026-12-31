@@ -89,12 +89,11 @@ are present, and optionally adds `.slide-page-number`. All sections are wrapped 
 
 Because `SlidesRenderer` calls the full `MarkdownRenderer` pipeline for every slide, all standard
 code fences work inside slides - including `` ```mermaid ``.  The rendered `<div class="mermaid">`
-element is processed by the Mermaid ESM library loaded in `slides.jte`.
+element is processed by the Mermaid library loaded in `slides.jte`.
 
-**Mermaid in slides - timing:** `slides.jte` imports the Mermaid ESM module and, once it is
-initialised, dispatches a `mermaidReady` custom event on `window`.  The inline script in
-`slides-viewer.jte` calls `mermaid.run()` immediately if the library is already available, or
-registers a one-shot `mermaidReady` listener if the CDN import is still in-flight.  This
+**Mermaid in slides - timing:** `static/js/slides-mermaid.js` initialises Mermaid and
+dispatches a `mermaidReady` custom event on `window`.  `static/js/slides-viewer.js` calls `mermaid.run()` immediately if the library is already available, or
+registers a one-shot `mermaidReady` listener if it is not there yet.  This
 eliminates the race condition that would otherwise cause diagrams to render as blank divs.
 
 **HTMX shell:** `fetchMarkdownContent` renders `render/slides.jte` (instead of `markdown.jte`)
