@@ -11,7 +11,7 @@ class ApiExplorerControllerSpec extends Specification {
         def files = (body =~ /(?:href|src)="(\/[^"]+\.(?:js|css))"/).collect { it[1] }
 
         then:
-        files.size() == 3
+        files.size() == 4
         files.every {
             getClass().getResource(it.startsWith("/webjars/") ? "/META-INF/resources$it" : "/static$it") != null
         }

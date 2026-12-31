@@ -1,0 +1,62 @@
+.fc-review-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+}
+.fc-progress-label {
+    font-size: 0.85rem;
+}
+.fc-card-panel {
+    margin-bottom: 0;
+}
+.fc-panel-title {
+    margin-bottom: 0.75rem;
+    font-size: 0.9rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+.fc-question-title { color: #7ec8e3; }
+.fc-answer-title   { color: #3fb950; }
+.fc-content {
+    line-height: 1.75;
+}
+.fc-content p:first-child { margin-top: 0; }
+.fc-content p:last-child  { margin-bottom: 0; }
+.fc-content pre, .fc-content code { max-height: none; }
+.fc-show-answer-btn {
+    font-size: 1rem;
+    padding: 0.5rem 2.5rem;
+}
+.fc-rating-row {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+.fc-rate-btn {
+    min-width: 7.5rem;
+    text-align: center;
+}
+.fc-rate-0 { border-color: #f85149; color: #f85149; }
+.fc-rate-1 { border-color: #d29922; color: #d29922; }
+.fc-rate-2 { border-color: #d29922; color: #d29922; }
+.fc-rate-3 { border-color: #58a6ff; color: #58a6ff; }
+.fc-rate-4 { border-color: #3fb950; color: #3fb950; }
+.fc-rate-5 { border-color: #3fb950; color: #3fb950; }
+.fc-rate-0:hover { background-color: #f85149; color: #121212; }
+.fc-rate-1:hover { background-color: #d29922; color: #121212; }
+.fc-rate-2:hover { background-color: #d29922; color: #121212; }
+.fc-rate-3:hover { background-color: #58a6ff; color: #121212; }
+.fc-rate-4:hover { background-color: #3fb950; color: #121212; }
+.fc-rate-5:hover { background-color: #3fb950; color: #121212; }
+.fc-key-hint {
+    color: #555;
+    font-size: 0.75rem;
+    font-weight: normal;
+}
+.fc-rating-legend {
+    color: #555;
+    font-size: 0.72rem;
+    margin-top: 0.5rem;
+    margin-bottom: 0;
+}

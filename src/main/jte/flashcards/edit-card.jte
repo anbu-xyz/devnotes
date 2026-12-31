@@ -13,6 +13,7 @@
     <link rel="stylesheet" type="text/css" href="/css/style.css">
     <link rel="stylesheet" href="/generated/css/font-awesome.min.css">
     <title>Flash Cards - Edit Card</title>
+    <link rel="stylesheet" type="text/css" href="/css/flashcards-edit.css">
 </head>
 <body>
 <h1><i class="fas fa-layer-group"></i> Flash Cards - Edit Card</h1>
@@ -109,37 +110,6 @@
 
 </form>
 
-<style>
-.fc-textarea {
-    min-height: 8rem;
-    resize: vertical;
-    font-family: 'Courier New', Courier, monospace;
-    font-size: 0.85rem;
-    line-height: 1.5;
-    white-space: pre;
-}
-.fc-meta-table {
-    width: 100%;
-    border-collapse: collapse;
-}
-.fc-meta-table th {
-    text-align: left;
-    color: #aaa;
-    font-weight: normal;
-    width: 140px;
-    padding: 0.25rem 0.5rem 0.25rem 0;
-    background: transparent;
-}
-.fc-meta-table td {
-    color: #e0e0e0;
-    padding: 0.25rem 0;
-    background: transparent;
-    border: none;
-}
-.fc-meta-table th, .fc-meta-table td {
-    border-bottom: 1px solid #2a2a2a;
-}
-</style>
 </body>
 </html>
 

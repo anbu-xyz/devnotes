@@ -10,14 +10,7 @@
     <script src="/generated/js/prism-bundle.js"></script>
 
     <title>${title}</title>
-    <style>
-        #toggleBtn, #playgroundBtn { margin-bottom: 1rem; padding: 0.35rem 0.8rem; border: none; border-radius: 4px; cursor: pointer; font-size: 0.9rem; }
-        #toggleBtn { background: #2563eb; color: white; }
-        #playgroundBtn { background: #374151; color: white; margin-left: 0.4rem; }
-        #sourceView { display: none; }
-        #diagramView svg { max-width: 100%; }
-        #renderError { color: #dc2626; font-family: monospace; white-space: pre-wrap; }
-    </style>
+    <link rel="stylesheet" type="text/css" href="/css/mermaid-output.css">
 </head>
 <body class="p-8">
 <h1>${title}</h1>
