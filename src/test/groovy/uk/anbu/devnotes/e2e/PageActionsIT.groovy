@@ -269,6 +269,40 @@ columns:
         !errors
     }
 
+    def "groovy playground: runs on load and as you type, saves and resets"() {
+        given:
+        open("/groovy-playground")
+
+        expect:
+        assertThat(tab.locator("#renderMode")).hasValue("csv-table-with-header")
+        assertThat(tab.locator("#preview th").first()).hasText("N")
+
+        when:
+        tab.locator("#renderMode").selectOption("text")
+        tab.locator("#editor").fill("'typed result'")
+
+        then:
+        assertThat(tab.locator("#preview")).containsText("typed result")
+        assertThat(tab.locator("#saveStatus")).hasText("Autosaved")
+
+        when:
+        tab.locator("#saveAsBtn").click()
+        tab.locator("#saveAsInput").fill("scripts/saved.groovy")
+        tab.locator("#saveAsConfirmBtn").click()
+
+        then:
+        assertThat(tab.locator("#saveStatus")).hasText("Saved to scripts/saved.groovy")
+        Files.readString(DOCS.resolve("scripts/saved.groovy")) == "'typed result'"
+
+        when:
+        tab.locator("#resetBtn").click()
+
+        then:
+        assertThat(tab.locator("#renderMode")).hasValue("csv-table-with-header")
+        assertThat(tab.locator("#preview th").first()).hasText("N")
+        !errors
+    }
+
     def "pomodoro page: the timer runs, pauses and takes a chosen time"() {
         given:
         open("/pomodoro")
