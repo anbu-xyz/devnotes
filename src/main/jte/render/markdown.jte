@@ -61,6 +61,11 @@
         </button>
         <div id="codeModal" class="modal-overlay">
             <div class="modal-dialog">
+                <div class="modal-copy">
+                    <span id="modalCopyMessage" class="modal-copy-message" role="status"></span>
+                    <button id="modalCopy" class="modal-copy-btn" type="button" title="Copy to clipboard"
+                            aria-label="Copy to clipboard"><i class="fas fa-copy"></i></button>
+                </div>
                 <div class="modal-content">
                     <pre><code id="modalCode"></code></pre>
                 </div>

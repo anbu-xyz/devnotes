@@ -769,6 +769,43 @@ table.sortable .btn-blue-glow i {
     line-height: 1.5;
 }
 
+/* over the code, and clear of its scroll bar */
+.modal-copy {
+    position: absolute;
+    top: 10px;
+    right: 28px;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.modal-copy-btn {
+    background: #0b1220;
+    color: #cbd5e1;
+    border: 1px solid #475569;
+    border-radius: 4px;
+    padding: 6px 9px;
+    cursor: pointer;
+    opacity: 0.35;
+    transition: opacity 0.2s, box-shadow 0.2s;
+}
+
+.modal-copy-btn:hover, .modal-copy-btn:focus-visible {
+    opacity: 1;
+    box-shadow: 0 0 10px 2px rgba(96, 165, 250, 0.8);
+}
+
+.modal-copy-btn.copied {
+    opacity: 1;
+    color: #4ade80;
+}
+
+.modal-copy-message {
+    color: #e57373;
+    font-size: 0.85em;
+}
+
 /*!* Override: show hidden-data inside modal dialog *!*/
 /*.modal-dialog pre:has(> code.language-hidden-data),*/
 /*.modal-dialog pre > code.language-hidden-data,*/

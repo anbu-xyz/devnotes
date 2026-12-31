@@ -1475,6 +1475,11 @@ always scans the full `docsDirectory`.
 - Broken links are sorted by markdown filename, then by image link.
 - Each broken-link row links directly to the markdown file so you can open and fix it.
 
+## Code blocks
+
+Click a code block on a doc page to open it in a large dialog. The faint copy button at its top right copies the whole
+block, without the final line break.
+
 ## Images
 
 Set an image's size with `![diagram](diagram.png){width=300}`. On a doc page, an image shown at another size than its

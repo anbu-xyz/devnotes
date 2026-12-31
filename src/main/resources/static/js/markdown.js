@@ -396,6 +396,7 @@ function isElementVisible(el) {
 function setupCodeBlockModals() {
     const modal = document.getElementById('codeModal');
     const modalCode = document.getElementById('modalCode');
+    const resetCopyButton = setupCodeCopyButton(modalCode);
 
     // Add click handlers to all code blocks
     document.querySelectorAll('pre code').forEach(block => {
@@ -403,6 +404,7 @@ function setupCodeBlockModals() {
             modalCode.textContent = this.textContent;
             modalCode.className = this.className; // Preserve syntax highlighting
             modal.style.display = 'block';
+            resetCopyButton();
             Prism.highlightElement(modalCode);
         });
     });
@@ -425,6 +427,34 @@ function setupCodeBlockModals() {
             modal.style.display = 'none';
         }
     });
+}
+
+// The dialog's copy button. Returns how to put it back to its resting state.
+function setupCodeCopyButton(code) {
+    const button = document.getElementById('modalCopy');
+    const message = document.getElementById('modalCopyMessage');
+    let timer;
+
+    const show = (icon, text) => {
+        clearTimeout(timer);
+        button.querySelector('i').className = 'fas ' + icon;
+        button.classList.toggle('copied', icon === 'fa-check');
+        message.textContent = text;
+    };
+    const reset = () => show('fa-copy', '');
+
+    button.onclick = async () => {
+        try {
+            // without the last line break, so that pasting into a terminal does not run the last line
+            await navigator.clipboard.writeText(code.textContent.replace(/\r?\n$/, ''));
+            show('fa-check', '');
+        } catch (e) {
+            console.error('Could not copy to the clipboard', e);
+            show('fa-times', 'Could not copy');
+        }
+        timer = setTimeout(reset, 1500);
+    };
+    return reset;
 }
 
 // Dynamically create and attach controls to each .data-block that doesn't already have them
