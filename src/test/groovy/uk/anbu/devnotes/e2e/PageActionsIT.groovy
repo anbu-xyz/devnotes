@@ -15,6 +15,7 @@ import uk.anbu.devnotes.DevnotesApplication
 
 import java.nio.file.Files
 import java.nio.file.Path
+import java.sql.DriverManager
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat
 
@@ -30,7 +31,7 @@ class PageActionsIT extends Specification {
     static void docsDirectory(DynamicPropertyRegistry registry) {
         Files.createDirectories(DOCS.resolve("config"))
         Files.writeString(DOCS.resolve("config/datasource.yaml"),
-                "local-db:\n  url: \"jdbc:h2:mem:actions\"\n  username: sa\n  password: \"\"\n")
+                "local-db:\n  url: \"jdbc:h2:mem:actions;DB_CLOSE_DELAY=-1\"\n  username: sa\n  password: \"\"\n")
         registry.add("devnotes.docsDirectory") { DOCS.toString() }
     }
 
@@ -224,6 +225,47 @@ class PageActionsIT extends Specification {
 
         then:
         assertThat(tab.locator(".schedule-edit-btn")).hasCount(0)
+        !errors
+    }
+
+    def "wiki page: the cache badge and a swapped-in schema check have working buttons"() {
+        given:
+        DriverManager.getConnection("jdbc:h2:mem:actions;DB_CLOSE_DELAY=-1", "sa", "").withCloseable {
+            it.createStatement().execute("CREATE TABLE IF NOT EXISTS instrument (name VARCHAR(20), extra INT)")
+        }
+        Files.writeString(DOCS.resolve("blocks.md"), """\
+```groovy-exec
+println 'cached'
+```
+
+```database-metadata
+table:
+  name: instrument
+  schema: PUBLIC
+  datasource: local-db
+columns:
+  name:
+    h2-type: varchar(20)
+```
+""")
+        tab.context().grantPermissions(["clipboard-read", "clipboard-write"])
+        open("/markdown?filename=blocks.md")
+
+        when:
+        assertThat(tab.locator("#markdown-content, body").first()).containsText("instrument")
+        tab.reload()
+        tab.locator(".cache-files-badge").click()
+
+        then:
+        assertThat(tab.locator("#cache-clear-dialog")).isVisible()
+
+        when:
+        tab.locator("#clearCacheCancel").click()
+        tab.locator(".db-meta-check-btn").click()
+        tab.locator(".db-meta-copy-btn").click()
+
+        then:
+        assertThat(tab.locator(".db-meta-copy-btn")).containsText("Copied")
         !errors
     }
 

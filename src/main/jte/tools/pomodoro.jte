@@ -15,37 +15,34 @@
 </head>
 
 <body>
-<div class="main">
+<div class="main"
+     data-minutes="${pomodoroConfig.timeLeftInSeconds() / 60}"
+     data-seconds="${pomodoroConfig.timeLeftInSeconds() % 60}"
+     data-state="${String.valueOf(pomodoroConfig.state())}"
+     data-time-left-in-seconds="${pomodoroConfig.timeLeftInSeconds()}"
+     data-update-timestamp="${String.valueOf(pomodoroConfig.updateTimestamp())}">
     <div class="timer-circle" id="timer">${String.format("%02d:%02d", pomodoroConfig.timeLeftInSeconds() / 60, pomodoroConfig.timeLeftInSeconds() % 60)}</div>
     <div class="control-buttons">
-        <button onclick="pomodoro.toggleTimer()" id="pauseResumeButton" class="btn-blue-glow">
+        <button data-action="toggle" id="pauseResumeButton" class="btn-blue-glow">
             <i class="fas ${pomodoroConfig.state() == PomodoroState.RUNNING ? "fa-pause" : "fa-play"}"
                id="pauseResumeIcon"></i>
             <span id="pauseResumeText">${pomodoroConfig.state() == PomodoroState.RUNNING ? "Pause" : "Resume"}</span>
         </button>
-        <button onclick="pomodoro.chooseTime()" id="chooseTimeButton" class="btn-blue-glow">
+        <button data-action="choose" id="chooseTimeButton" class="btn-blue-glow">
             <i class="fas fa-clock"></i>Choose Time
         </button>
     </div>
 </div>
 <script src="/js/pomodoro.js"></script>
-<script>
-    pomodoro.init({
-        minutes: ${pomodoroConfig.timeLeftInSeconds() / 60},
-        seconds: ${pomodoroConfig.timeLeftInSeconds() % 60},
-        state: "${pomodoroConfig.state()}",
-        timeLeftInSeconds: ${pomodoroConfig.timeLeftInSeconds()},
-        updateTimestamp: "${String.valueOf(pomodoroConfig.updateTimestamp())}"
-    });
-</script>
+<script src="/js/pomodoro-page.js"></script>
 <div id="timerCompleteModal" class="modal">
     <div class="modal-content">
         <h2>Time's Up!</h2>
         <p>Your pomodoro session is complete.</p>
-        <button onclick="pomodoro.addFive()" class="btn-blue-glow">
+        <button data-action="add-five" class="btn-blue-glow">
             <i class="fas fa-plus-circle"></i>Add five minutes
         </button>
-        <button onclick="pomodoro.closeModal()" class="btn-blue-glow">
+        <button data-action="close" class="btn-blue-glow">
             <i class="fas fa-times"></i>Close
         </button>
     </div>

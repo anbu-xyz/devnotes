@@ -15,7 +15,7 @@
 <h1>${title}</h1>
 <pre><code class="language-javascript">$unsafe{javascriptContent}</code></pre>
 
-<script>Prism.highlightAll();</script>
+<script src="/js/prism-highlight.js"></script>
 
 </body>
 </html>

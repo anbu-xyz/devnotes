@@ -66,52 +66,53 @@
         <h2>Database Configurations</h2>
 
         @for(var entry : dataSources.entrySet())
-            <div class="datasource-card" x-show="!deleted['${entry.getKey()}']">
+            <div class="datasource-card" data-name="${entry.getKey()}" x-data="{ name: $el.dataset.name }"
+                 x-show="!deleted[name]">
                 <input type="hidden" name="delete_datasource" value="${entry.getKey()}"
-                       :disabled="!deleted['${entry.getKey()}']">
+                       :disabled="!deleted[name]">
                 <div class="datasource-card-header"
-                     :class="{ 'datasource-card-header-open': openSources['${entry.getKey()}'] }"
-                     @click="openSources['${entry.getKey()}'] = !openSources['${entry.getKey()}']">
+                     :class="{ 'datasource-card-header-open': openSources[name] }"
+                     @click="openSources[name] = !openSources[name]">
                     <span class="datasource-card-name">${entry.getKey()}</span>
                     <div class="datasource-card-actions">
                         <button type="button" class="btn-blue-glow"
                                 title="Delete datasource"
-                                @click.stop="if(confirm('Delete datasource ${entry.getKey()}?')) deleted['${entry.getKey()}'] = true">
+                                @click.stop="if(confirm('Delete datasource ' + name + '?')) deleted[name] = true">
                             <i class="fas fa-trash"></i>
                         </button>
-                        <i class="fas" :class="openSources['${entry.getKey()}'] ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+                        <i class="fas" :class="openSources[name] ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
                     </div>
                 </div>
-                <div class="datasource-card-body" x-show="openSources['${entry.getKey()}']" x-cloak>
+                <div class="datasource-card-body" x-show="openSources[name]" x-cloak>
                     <div class="form-group">
                         <label for="${entry.getKey()}-url">URL:</label>
                         <input type="text" id="${entry.getKey()}-url"
                                name="datasources[${entry.getKey()}].url"
                                value="${entry.getValue().url()}" class="config-input"
-                               :disabled="deleted['${entry.getKey()}']">
+                               :disabled="deleted[name]">
                     </div>
                     <div class="form-group">
                         <label for="${entry.getKey()}-username">Username:</label>
                         <input type="text" id="${entry.getKey()}-username"
                                name="datasources[${entry.getKey()}].username"
                                value="${entry.getValue().username()}" class="config-input"
-                               :disabled="deleted['${entry.getKey()}']">
+                               :disabled="deleted[name]">
                     </div>
                     <div class="form-group">
                         <label for="${entry.getKey()}-password">Password:</label>
                         <input type="password" id="${entry.getKey()}-password"
                                name="datasources[${entry.getKey()}].password"
                                value="********" class="config-input"
-                               :disabled="deleted['${entry.getKey()}']">
+                               :disabled="deleted[name]">
                     </div>
                     <div class="form-group">
                         <label for="${entry.getKey()}-read-only">Read only:</label>
                         <input type="checkbox" id="${entry.getKey()}-read-only"
                                name="datasources[${entry.getKey()}].readOnly"
                                value="true" checked="${entry.getValue().readOnly()}"
-                               :disabled="deleted['${entry.getKey()}']">
+                               :disabled="deleted[name]">
                         <input type="hidden" name="datasources[${entry.getKey()}].readOnly" value="false"
-                               :disabled="deleted['${entry.getKey()}']">
+                               :disabled="deleted[name]">
                     </div>
                 </div>
             </div>

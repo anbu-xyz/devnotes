@@ -82,13 +82,12 @@
         </tr>
     </template>
     <button type="button" class="btn-blue-glow"
-            onclick="document.getElementById('commands').append(document.getElementById('new-command').content.cloneNode(true))">
+            id="add-command">
         Add command
     </button>
     <button type="submit" class="btn-blue-glow">Save</button>
 </form>
-<form action="/awesome-bar/reset" method="post"
-      onsubmit="return confirm('Replace your commands with the standard ones?')">
+<form action="/awesome-bar/reset" method="post" id="reset-commands">
     <button type="submit" class="btn-blue-glow">Restore standard commands</button>
 </form>
 
@@ -100,5 +99,6 @@
     <li><strong>Firefox:</strong> click in the address bar on this page and add <em>devnotes</em>.</li>
 </ul>
 <p>The browser must trust the app's certificate, and the app must be running.</p>
+<script src="/js/awesome-bar-settings.js"></script>
 </body>
 </html>

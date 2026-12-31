@@ -51,7 +51,7 @@
             @if(mermaidBlockCount > 0)
                 <label style="display:inline-flex;align-items:center;gap:0.35rem;font-size:0.82rem;color:#6b7280;margin-left:0.75rem;">
                     Mermaid:
-                    <select class="mermaid-theme-picker" onchange="window.setMermaidTheme && window.setMermaidTheme(this.value)"
+                    <select class="mermaid-theme-picker"
                             style="font-size:0.82rem;padding:0.15rem 0.35rem;border-radius:3px;">
                         <option value="default">Default</option>
                         <option value="dark">Dark</option>
@@ -66,63 +66,8 @@
                 Show Block IDs
             </label>
         </p>
-        <span hidden id="md-file-path">${markdownFile}</span>
-        <script>
-            document.querySelectorAll('.mermaid').forEach(el => {
-                el.dataset.source = el.textContent;
-            });
-            if (window.mermaid) {
-                window.mermaid.run({
-                    querySelector: '.mermaid'
-                });
-                document.querySelectorAll('.mermaid').forEach(el => { el.style.display = 'block'; });
-            }
-            document.querySelectorAll('.mermaid-theme-picker').forEach(sel => {
-                sel.value = window._mermaidTheme || localStorage.getItem('mermaidTheme') || 'dark';
-            });
-            @if(cacheFileCount > 0)
-            (function() {
-                const statusBar = document.querySelector('#status-bar');
-                if (statusBar) {
-                    const badge = document.createElement('button');
-                    badge.className = 'cache-files-badge';
-                    badge.title = 'This page has ${cacheFileCount} cached output file${cacheFileCount == 1 ? "" : "s"} - click to clear';
-                    badge.innerHTML = '<i class="fas fa-database"></i>\u00a0${cacheFileCount}';
-                    badge.addEventListener('click', function(e) {
-                        e.preventDefault();
-                        document.getElementById('cache-clear-dialog').showModal();
-                    });
-                    statusBar.appendChild(badge);
-                }
-                document.getElementById('clearCacheConfirm').addEventListener('click', async function() {
-                    document.getElementById('cache-clear-dialog').close();
-                    const mdFile = document.getElementById('md-file-path').textContent;
-                    await fetch('/markdown/clear-cache?' + new URLSearchParams({ filename: mdFile }), { method: 'POST' });
-                    htmx.trigger('#hiddenViewButton', 'click');
-                });
-                document.getElementById('clearCacheCancel').addEventListener('click', function() {
-                    document.getElementById('cache-clear-dialog').close();
-                });
-            })();
-            @endif
-
-            // Show Block IDs toggle
-            (function() {
-                const checkbox = document.getElementById('show-block-ids-checkbox');
-                if (!checkbox) return;
-
-                checkbox.addEventListener('change', function() {
-                    document.body.classList.toggle('show-block-ids', this.checked);
-                    localStorage.setItem('showBlockIds', this.checked ? '1' : '0');
-                });
-
-                // Restore checkbox state from localStorage
-                if (localStorage.getItem('showBlockIds') === '1') {
-                    checkbox.checked = true;
-                    document.body.classList.add('show-block-ids');
-                }
-            })();
-        </script>
+        <span hidden id="md-file-path" data-cache-file-count="${cacheFileCount}">${markdownFile}</span>
+        <script src="/js/markdown-viewer.js"></script>
     </div>
 </body>
 </html>
