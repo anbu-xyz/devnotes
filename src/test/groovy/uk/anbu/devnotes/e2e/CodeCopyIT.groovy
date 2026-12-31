@@ -92,6 +92,12 @@ class CodeCopyIT extends Specification {
         then:
         assertThat(page.locator("#modalCopyMessage")).hasText("Could not copy")
 
+        when: "the page has no copy button, as one served by an app not yet restarted"
+        page.evaluate("() => { document.getElementById('modalCopy').remove(); setupCodeBlockModals() }")
+
+        then: "setting up does not stop there"
+        noExceptionThrown()
+
         cleanup:
         browser?.close()
         playwright?.close()

@@ -433,6 +433,8 @@ function setupCodeBlockModals() {
 function setupCodeCopyButton(code) {
     const button = document.getElementById('modalCopy');
     const message = document.getElementById('modalCopyMessage');
+    // a page from before the button existed must still get the controls set up after this
+    if (!button) return () => {};
     let timer;
 
     const show = (icon, text) => {
