@@ -11,11 +11,7 @@
         <link rel="stylesheet" href="/generated/css/prism-tomorrow.min.css">
         <link rel="stylesheet" type="text/css" href="/css/style.css">
         <link rel="search" type="application/opensearchdescription+xml" title="devnotes" href="/opensearch.xml">
-        <style>
-            [x-cloak] {
-                display: none !important;
-            }
-        </style>
+        <link rel="stylesheet" type="text/css" href="/css/markdown-page.css">
         <script src="/generated/js/htmx.min.js"></script>
         <script src="/generated/js/htmx-json-enc.js"></script>
         <script defer src="/generated/js/alpine.min.js"></script>

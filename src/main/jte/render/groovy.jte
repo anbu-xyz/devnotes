@@ -10,9 +10,7 @@
     <script src="/generated/js/prism-bundle.js"></script>
 
     <title>${title}</title>
-    <style>
-        #playgroundBtn { margin-bottom: 1rem; padding: 0.35rem 0.8rem; border: none; border-radius: 4px; cursor: pointer; font-size: 0.9rem; background: #374151; color: white; }
-    </style>
+    <link rel="stylesheet" type="text/css" href="/css/groovy-output.css">
 </head>
 <body class="p-8">
 <h1>${title}</h1>

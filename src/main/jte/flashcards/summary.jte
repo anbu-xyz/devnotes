@@ -15,6 +15,7 @@
     <link rel="stylesheet" type="text/css" href="/css/style.css">
     <link rel="stylesheet" href="/generated/css/font-awesome.min.css">
     <title>Flash Cards</title>
+    <link rel="stylesheet" type="text/css" href="/css/flashcards-summary.css">
 </head>
 <body>
 <h1><i class="fas fa-layer-group"></i> Flash Cards</h1>
@@ -106,52 +107,6 @@
 <hr style="margin-top:2rem;">
 <a href="/" class="btn-blue-glow"><i class="fas fa-home"></i>Home</a>
 
-<style>
-.fc-stats-bar {
-    display: flex;
-    gap: 2.5rem;
-    flex-wrap: wrap;
-    margin-bottom: 1.5rem;
-}
-.fc-stat {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    min-width: 90px;
-}
-.fc-stat-value {
-    font-size: 1.8rem;
-    font-weight: bold;
-    color: #29b4fd;
-    line-height: 1.2;
-}
-.fc-value-due {
-    color: #f0c040;
-}
-.fc-stat-label {
-    font-size: 0.72rem;
-    color: #aaa;
-    margin-top: 0.2rem;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-}
-.fc-random-form {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    margin: 0;
-}
-.fc-random-input {
-    width: 4rem;
-    padding: 0.3rem 0.4rem;
-    border: 1px solid #444;
-    border-radius: 4px;
-    background: #1a1a1a;
-    color: #e0e0e0;
-    font-size: 0.85rem;
-    text-align: center;
-}
-</style>
 </body>
 </html>
 

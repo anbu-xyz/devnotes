@@ -1,0 +1,8 @@
+.fc-textarea {
+    min-height: 8rem;
+    resize: vertical;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    white-space: pre;
+}

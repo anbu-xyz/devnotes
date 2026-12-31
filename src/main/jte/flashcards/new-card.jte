@@ -12,6 +12,7 @@
     <link rel="stylesheet" type="text/css" href="/css/style.css">
     <link rel="stylesheet" href="/generated/css/font-awesome.min.css">
     <title>Flash Cards - New Card</title>
+    <link rel="stylesheet" type="text/css" href="/css/flashcards-new.css">
 </head>
 <body>
 <h1><i class="fas fa-layer-group"></i> Flash Cards - New Card</h1>
@@ -80,16 +81,6 @@
 
 </form>
 
-<style>
-.fc-textarea {
-    min-height: 8rem;
-    resize: vertical;
-    font-family: 'Courier New', Courier, monospace;
-    font-size: 0.85rem;
-    line-height: 1.5;
-    white-space: pre;
-}
-</style>
 </body>
 </html>
 

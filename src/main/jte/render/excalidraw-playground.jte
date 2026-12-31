@@ -8,17 +8,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Excalidraw playground</title>
     <link rel="stylesheet" href="/generated/js/excalidraw.css">
-    <style>
-        html, body { height: 100%; margin: 0; }
-        body { display: flex; flex-direction: column; font-family: system-ui, sans-serif; }
-        .toolbar { display: flex; gap: 0.5rem; align-items: center; padding: 0.5rem; background: #0f1724; color: #e6edf3; }
-        .toolbar button { background: #2563eb; color: white; border: none; padding: 0.4rem 0.65rem; border-radius: 4px; cursor: pointer; }
-        .toolbar button:disabled { opacity: 0.4; cursor: not-allowed; }
-        #saveAsRow { display: none; gap: 0.5rem; }
-        #saveAsInput { width: 22rem; }
-        #status.error { color: #fca5a5; }
-        #editor { flex: 1; min-height: 0; }
-    </style>
+    <link rel="stylesheet" type="text/css" href="/css/excalidraw-playground.css">
 </head>
 <body>
 <div class="toolbar">
