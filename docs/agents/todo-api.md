@@ -24,6 +24,13 @@ curl --cacert $CA -X PATCH -H 'Content-Type: application/json' -d '{"status":"co
 curl --cacert $CA -X DELETE https://localhost:8443/api/v1/todos/ID
 ```
 
+## API Explorer
+
+`/tools/api` (`ApiExplorerController`, `static/js/api-explorer.js`) is Swagger UI from the
+`org.webjars:swagger-ui` jar over `/v3/api-docs`, for the whole `/api/**`. It confirms every non-`GET` call except
+the reading `POST`s listed in the script: add new reading `POST`s there. The version is in `pom.xml` and the
+controller.
+
 ## Behaviour
 
 - Items include `completed`, the date they were completed; it cannot be set. Items are deleted 60 days after it

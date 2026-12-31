@@ -33,6 +33,11 @@
             <span class="tool-name">JavaScript</span>
             <span class="tool-description">Run a script with Node.js</span>
         </a>
+        <a href="/tools/api" class="tool-card">
+            <i class="fas fa-plug"></i>
+            <span class="tool-name">API Explorer</span>
+            <span class="tool-description">Browse and try the REST API</span>
+        </a>
     </div>
 </section>
 

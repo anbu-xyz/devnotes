@@ -1480,6 +1480,12 @@ always scans the full `docsDirectory`.
 Click a code block on a doc page to open it in a large dialog. The faint copy button at its top right copies the whole
 block, without the final line break.
 
+## API Explorer
+
+**Tools → API Explorer** (`/tools/api`) lists the calls under `/api/v1` in Swagger UI, with their parameters and
+responses, and **Try it out** sends them. They act on your real docs and datasources, so a call that changes
+something asks for confirmation first.
+
 ## Images
 
 Set an image's size with `![diagram](diagram.png){width=300}`. On a doc page, an image shown at another size than its
