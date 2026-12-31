@@ -1510,6 +1510,17 @@ is part of the page address, so it stays in the browser history.
 `Bearer `. The box on the folder and settings pages drops a token typed into it and opens the parser. The
 browser's own address bar saves what you type before the app sees it, so do not paste tokens there.
 
+## Automatic commits
+
+When the docs folder is a Git repository, the app commits changes (and pushes, if there is a remote) every 5 minutes.
+A crashed Git process can leave `.git/index.lock` behind, which blocks commits. The app removes it:
+
+- at the next run, if the app itself left it by stopping during a commit;
+- otherwise once it is 30 minutes old.
+
+It is kept while a `git` command may be using it: any `git` process on the app's machine, or one inside WSL working in
+the docs folder (when that folder is a `\\wsl.localhost\...` path). The log says why a lock was kept or removed.
+
 ## Building and Running
 
 To build the project, run the following command:

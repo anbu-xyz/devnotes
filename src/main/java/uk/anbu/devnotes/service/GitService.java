@@ -18,6 +18,7 @@ import org.eclipse.jgit.transport.ssh.jsch.OpenSshConfig;
 import org.eclipse.jgit.util.FS;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import uk.anbu.devnotes.module.RunningGit;
 
 import java.io.File;
 import java.io.IOException;
@@ -28,10 +29,12 @@ import java.util.Set;
 public class GitService {
 
     private final ConfigService configService;
+    private final RunningGit runningGit;
 
     @Autowired
-    public GitService(ConfigService configService) {
+    public GitService(ConfigService configService, RunningGit runningGit) {
         this.configService = configService;
+        this.runningGit = runningGit;
     }
 
     public boolean commitAndPushChanges() throws IOException, GitAPIException {
@@ -43,6 +46,13 @@ public class GitService {
         }
 
         try (Git git = Git.open(gitDir)) {
+            var repository = git.getRepository();
+            var lock = new StaleGitLock(runningGit, gitDir.toPath(), repository.getDirectory().toPath(),
+                    repository.getIndexFile().toPath());
+            if (!lock.clear()) {
+                return false;
+            }
+
             Status status = git.status().call();
 
             if (status.isClean()) {
@@ -50,14 +60,19 @@ public class GitService {
                 return false;
             }
 
-            git.add().addFilepattern(".").call();
-            // Add all changes, including new files, modifications, and deletions
-            git.add().setUpdate(true).addFilepattern(".").call();
-            Set<String> changes = git.status().call().getUncommittedChanges();
-            String changesString = String.join(", ", changes);
+            lock.mark();
+            try {
+                git.add().addFilepattern(".").call();
+                // Add all changes, including new files, modifications, and deletions
+                git.add().setUpdate(true).addFilepattern(".").call();
+                Set<String> changes = git.status().call().getUncommittedChanges();
+                String changesString = String.join(", ", changes);
 
-            git.commit().setMessage("Auto-commit changed files: " + changesString).call();
-            log.info("Auto-commit changed files: " + changesString);
+                git.commit().setMessage("Auto-commit changed files: " + changesString).call();
+                log.info("Auto-commit changed files: " + changesString);
+            } finally {
+                lock.unmark();
+            }
 
             if (hasRemote(git)) {
                 pushChanges(git);

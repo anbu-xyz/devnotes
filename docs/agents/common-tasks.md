@@ -119,3 +119,12 @@
 | Disable front-matter title override | Remove or guard the `frontMatter.title()` override in `MarkdownController.markdownViewer` and `fetchMarkdownContent` |
 
 ---
+
+## Automatic commits and `index.lock`
+
+`scheduled/GitScheduledTasks` calls `GitService` every 5 minutes. `service/StaleGitLock` clears a leftover
+`.git/index.lock`: the app's own at once, told by the `.git/devnotes-autocommit` marker it keeps while
+committing, and any other after 30 minutes. `module/RunningGit` must first find no `git` that could be using it,
+and the lock stays if that cannot be checked. A long-running `git` process on Windows, such as
+`git fsmonitor--daemon`, keeps it, as Java cannot read what it is doing there. Tools with their own Git library
+are not seen.

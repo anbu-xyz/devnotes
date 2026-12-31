@@ -27,7 +27,7 @@ public class GitScheduledTasks {
             if (committed) {
                 log.info("Committed changes");
             } else {
-                log.info("No changes to commit");
+                log.info("Nothing committed");
             }
         } catch (IOException | GitAPIException e) {
             log.error("Error during Git operation", e);
