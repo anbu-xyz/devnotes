@@ -23,7 +23,11 @@ function copy(src, dst) {
 }
 
 function bundle(args) {
-    execFileSync(process.execPath, [esbuildBin, ...args], { stdio: 'inherit' });
+    // on Windows bin/esbuild is a script for node; elsewhere the install replaces it with the native program
+    const [command, commandArgs] = process.platform === 'win32'
+        ? [process.execPath, [esbuildBin, ...args]]
+        : [esbuildBin, args];
+    execFileSync(command, commandArgs, { stdio: 'inherit' });
     console.log('  built ' + path.relative(projectRoot, args.find(a => a.startsWith('--outfile=')).slice('--outfile='.length)));
 }
 
@@ -32,6 +36,14 @@ function withTempFile(name, content, fn) {
     fs.writeFileSync(tmpFile, content);
     try { fn(tmpFile); } finally { fs.rmSync(tmpFile, { force: true }); }
 }
+
+// ── CodeMirror ────────────────────────────────────────────────────────────
+console.log('\ncodemirror');
+bundle([
+    path.join(__dirname, 'entry.js'),
+    '--bundle', '--format=esm', '--minify',
+    `--outfile=${path.join(staticJs, 'codemirror-bundle.js')}`,
+]);
 
 // ── htmx ──────────────────────────────────────────────────────────────────
 console.log('\nhtmx');
