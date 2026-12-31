@@ -163,6 +163,17 @@ class GroovyPlaygroundControllerSpec extends Specification {
         response.body.contains("<b>bold</b>")
     }
 
+    def "execute() should return what a markup script built"() {
+        given:
+        configService.getChromeDriverLocation() >> Optional.empty()
+
+        when:
+        def response = controller.execute([script: "html.b('bold')", renderMode: "markup"])
+
+        then:
+        response.body == "<b>bold</b>"
+    }
+
     def "execute() should return a csv-table-with-header as an html table"() {
         given:
         configService.getChromeDriverLocation() >> Optional.empty()

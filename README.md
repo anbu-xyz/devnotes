@@ -129,6 +129,22 @@ output
 ```
 ````
 
+#### To build HTML with Groovy's markup builder:
+
+````
+```groovy-exec
+output: markup
+---
+html.table(class: 'demo') {
+    ['a', 'b'].each { name -> tr { td(name) } }
+}
+```
+````
+
+The page shows what is built with `html`; the return value and `println` are ignored. Text is escaped,
+and `html.mkp.yieldUnescaped(...)` adds raw HTML. Inside a tag's braces, a mistyped method name becomes
+a tag.
+
 #### To render the result as text:
 
 ````
@@ -237,7 +253,7 @@ controls-enabled: false
 
 | Field              | Values                                                                  | Default | Description                                                                                         |
 |--------------------|-------------------------------------------------------------------------|---------|-----------------------------------------------------------------------------------------------------|
-| `output`           | `html` / `text` / `code-block` / `csv-table` / `csv-table-with-header` | `html`  | How the script's return value is rendered.                                                          |
+| `output`           | `html` / `markup` / `text` / `code-block` / `csv-table` / `csv-table-with-header` | `html`  | How the script's return value is rendered.                                                          |
 | `cache-enabled`    | `true` / `false`                                                        | `true`  | When `false` the script is re-executed on every page render and no `.output` cache file is written. |
 | `controls-enabled` | `true` / `false`                                                        | `true`  | When `false` the **⋮** context menu button is not injected into the rendered block.                 |
 

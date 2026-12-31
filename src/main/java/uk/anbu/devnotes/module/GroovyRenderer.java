@@ -1,6 +1,8 @@
 package uk.anbu.devnotes.module;
 
 import uk.anbu.devnotes.scripting.ScriptEnvironment;
+import groovy.lang.Binding;
+import groovy.xml.MarkupBuilder;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import lombok.extern.slf4j.Slf4j;
@@ -11,6 +13,7 @@ import org.commonmark.node.Text;
 import uk.anbu.devnotes.markdown.code.groovyblock.GroovyCodeblockConfig;
 
 import java.io.IOException;
+import java.io.StringWriter;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -39,9 +42,24 @@ public class GroovyRenderer {
         return scripts.evaluate(script);
     }
 
+    /**
+     * The output of a block's script: its return value, or for {@code markup} what it built with the
+     * {@code html} variable.
+     */
+    private String run(String script, String targetType) {
+        if (!"markup".equals(targetType)) {
+            return scripts.evaluate(script);
+        }
+        var built = new StringWriter();
+        var binding = new Binding();
+        binding.setVariable("html", new MarkupBuilder(built));
+        scripts.shell(binding).evaluate(script);
+        return built.toString();
+    }
+
     private GroovyOutput processGroovyCodeBlock(GroovyCodeBlockRequest request) throws Exception {
         setEnvVariables();
-        var outputString = scripts.evaluate(request.groovyScript);
+        var outputString = run(request.groovyScript, request.targetType);
         var node = convertOutputToNode(request.targetType, outputString);
         return new GroovyOutput(outputString, node);
     }
@@ -91,7 +109,7 @@ public class GroovyRenderer {
     public String executeToHtml(String groovyScript, String targetType) {
         try {
             setEnvVariables();
-            var outputString = scripts.evaluate(groovyScript);
+            var outputString = run(groovyScript, targetType);
             var node = convertOutputToNode(targetType, outputString);
             return convertNodeToHtml(node);
         } catch (Exception e) {
@@ -221,7 +239,7 @@ public class GroovyRenderer {
 
     private Node convertOutputToNode(String targetType, String output) {
         switch (targetType) {
-            case "html" -> {
+            case "html", "markup" -> {
                 HtmlBlock htmlBlock = new HtmlBlock();
                 htmlBlock.setLiteral(output);
                 return htmlBlock;
@@ -239,7 +257,7 @@ public class GroovyRenderer {
                 return csvToHtmlTable(targetType, output);
             }
             case null, default -> {
-                return new Text(String.format("Error: Unknown target type '%s', use target type 'html', 'text', " +
+                return new Text(String.format("Error: Unknown target type '%s', use target type 'html', 'markup', 'text', " +
                         "'code-block', 'csv-table' or 'csv-table-with-header'", targetType));
             }
         }

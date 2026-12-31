@@ -290,6 +290,7 @@ class PageMarkdownServiceSpec extends Specification {
         "text"                  | "a < b"     || "```text\na < b\n```"
         "csv-table"             | "1,2\n3"    || "| Column 1 | Column 2 |\n| --- | --- |\n| 1 | 2 |\n| 3 |"
         "csv-table-with-header" | "a,b\n1,2"  || "| a | b |\n| --- | --- |\n| 1 | 2 |"
+        "markup"                | "<p>built</p>" || "built"
         "csv-table"             | ""          || "No output."
     }
 

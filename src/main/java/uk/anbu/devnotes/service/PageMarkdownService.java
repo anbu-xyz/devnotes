@@ -231,7 +231,7 @@ public class PageMarkdownService {
             }
             var output = saved.get().output();
             return switch (saved.get().type()) {
-                case "html" -> HtmlToMarkdown.convert(output);
+                case "html", "markup" -> HtmlToMarkdown.convert(output);
                 case "csv-table", "csv-table-with-header" -> csv(output,
                         saved.get().type().endsWith("with-header"));
                 default -> Markdowns.fence("text", output);

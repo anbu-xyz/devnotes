@@ -62,6 +62,7 @@
                 <select id="renderMode">
                     <option value="text">text</option>
                     <option value="html">html</option>
+                    <option value="markup">markup</option>
                     <option value="code-block">code-block</option>
                     <option value="csv-table">csv-table</option>
                     <option value="csv-table-with-header">csv-table-with-header</option>

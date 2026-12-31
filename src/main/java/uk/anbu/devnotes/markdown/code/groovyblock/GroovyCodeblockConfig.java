@@ -24,7 +24,7 @@ public class GroovyCodeblockConfig {
 
     /**
      * The output rendering type. Accepted values:
-     * {@code html}, {@code text}, {@code code-block},
+     * {@code html}, {@code markup}, {@code text}, {@code code-block},
      * {@code csv-table}, {@code csv-table-with-header}.
      * Defaults to {@code html}.
      */
