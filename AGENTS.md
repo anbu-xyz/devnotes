@@ -206,6 +206,6 @@ Read the file for the area you are working on. If you change a feature, update i
 | [flash-cards.md](docs/agents/flash-cards.md) | Spaced-repetition flash cards |
 | [script-execution.md](docs/agents/script-execution.md) | Scheduler and running scripts from the directory listing |
 | [awesome-bar.md](docs/agents/awesome-bar.md) | The command box, `/go`, browser search engine |
-| [playgrounds.md](docs/agents/playgrounds.md) | Mermaid and Groovy playgrounds |
+| [playgrounds.md](docs/agents/playgrounds.md) | Mermaid, Groovy, JavaScript and Excalidraw playgrounds |
 | [image-audit.md](docs/agents/image-audit.md) | Orphaned images and broken links |
 | [link-audit.md](docs/agents/link-audit.md) | Broken and ambiguous links between pages |

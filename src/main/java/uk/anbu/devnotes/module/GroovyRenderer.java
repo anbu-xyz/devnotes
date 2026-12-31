@@ -118,6 +118,11 @@ public class GroovyRenderer {
         }
     }
 
+    /** A script's output shown as the given output type shows it. */
+    public static String outputToHtml(String targetType, String output) {
+        return convertNodeToHtml(convertOutputToNode(targetType, output));
+    }
+
     /**
      * Forces re-execution by deleting any existing cache file, then delegates to
      * {@link #renderResultWrapped}.
@@ -237,7 +242,7 @@ public class GroovyRenderer {
         return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 
-    private Node convertOutputToNode(String targetType, String output) {
+    private static Node convertOutputToNode(String targetType, String output) {
         switch (targetType) {
             case "html", "markup" -> {
                 HtmlBlock htmlBlock = new HtmlBlock();

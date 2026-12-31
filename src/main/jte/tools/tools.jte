@@ -28,6 +28,11 @@
             <span class="tool-name">Groovy</span>
             <span class="tool-description">Try out a script</span>
         </a>
+        <a href="/javascript-playground" class="tool-card">
+            <i class="fas fa-scroll"></i>
+            <span class="tool-name">JavaScript</span>
+            <span class="tool-description">Run a script with Node.js</span>
+        </a>
     </div>
 </section>
 

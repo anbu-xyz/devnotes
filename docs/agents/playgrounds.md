@@ -1,4 +1,4 @@
-# Mermaid and Groovy Playgrounds
+# Playgrounds
 
 ## Mermaid Playground (`MermaidPlaygroundController`)
 
@@ -58,6 +58,25 @@ triggers an immediate run without waiting for the debounce.
 | `module/GroovyRenderer.java` | `executeToHtml(script, targetType)` - executes script via `ScriptEnvironment`, converts output to HTML; errors embedded in `<pre>` block |
 | `src/main/jte/render/groovy-playground.jte` | Split-pane UI (render-mode select, editor, live output preview, save/save-as, Ctrl+Enter shortcut, reset) |
 | `test/.../GroovyPlaygroundControllerSpec.groovy` | 11 Spock specs: default content, autosave, save-as, path-traversal rejection, execute for all render modes, error embedding, template error |
+
+---
+
+## JavaScript Playground (`JavascriptPlaygroundController`)
+
+Runs scripts with the `node` on the app's `PATH` (`module/NodeRunner`: absolute `PATH` entries only,
+30 s timeout that also kills child processes, 1 MB of output per stream). The script goes to `node -`
+in the docs folder, so it is CommonJS and `require` resolves from there. Scripts are not sandboxed.
+Unlike the Groovy playground it runs only on Run or Ctrl+Enter, not while typing.
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/javascript-playground` | The page; says so and disables Run when there is no `node` |
+| POST | `/javascript-playground/autosave` (JSON) | Saves to `config/javascript-playground/` |
+| POST | `/javascript-playground/save` (text/plain, `?savePath=`) | Saves inside the docs folder |
+| POST | `/javascript-playground/execute` (JSON `{script, renderMode}`) | HTML of what was printed, then errors |
+
+Modes: `text`, `html`, `csv-table`, `csv-table-with-header`, converted by `GroovyRenderer.outputToHtml`.
+Specs that need `node` are skipped without it.
 
 ---
 

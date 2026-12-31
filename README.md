@@ -30,6 +30,7 @@ documentation, and other dynamic features.
       and `controls-enabled` (default `true` — set to `false` to hide the ⋮ context menu)
 * **Groovy Playground** at `/groovy-playground` - interactive split-pane editor with live execution and render-mode
   selector
+* **JavaScript Playground** at `/javascript-playground` - run scripts with your installed Node.js
 * **Mermaid Playground** at `/mermaid-playground` - interactive split-pane editor with live Mermaid diagram preview
 * **Excalidraw** drawings embedded in pages, with a playground at `/excalidraw-playground`
 * Spaced-repetition flash cards for active recall of notes
@@ -1253,6 +1254,17 @@ graph TD
 Should render:
 
 ![](/docs/mermaid-example-flowchart.png)
+
+### JavaScript Playground
+
+`/javascript-playground` (also linked from Tools) runs a script with the `node` found on the `PATH` of the
+app, and shows what it prints as text, HTML or a table. Errors and the exit code appear below the output.
+
+- Run with the **Run** button or **Ctrl+Enter**; it does not run while you type.
+- The script runs in the docs folder, so `require('./file')` and packages in `node_modules` there work.
+  `import` statements do not; `await import(...)` inside a function does.
+- It is stopped after 30 seconds. It is not sandboxed and can do anything your user account can.
+- Without Node.js the page says so. After installing it, restart the app.
 
 ### Mermaid Playground
 
