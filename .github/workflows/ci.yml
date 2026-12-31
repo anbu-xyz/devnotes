@@ -31,7 +31,7 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-          cache-dependency-path: src/main/js/package-lock.json
+          cache-dependency-path: src/main/js/package.json
 
       # without ripgrep its tests are skipped
       - name: Install ripgrep
