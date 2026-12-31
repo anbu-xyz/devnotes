@@ -59,6 +59,7 @@ class ApiExplorerIT extends Specification {
 
         when:
         page.navigate("http://localhost:$port/tools/api")
+        assertThat(page.locator("#api-explorer .swagger-ui").first()).hasCSS("background-color", "rgb(28, 32, 34)")
         def list = open("listTodos")
         list.locator("button.execute").click()
 
