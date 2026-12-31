@@ -143,3 +143,11 @@ Unicode symbols in every `Text` node of the AST.  It is invoked directly (not vi
 | File | Role |
 |---|---|
 | `mdtransform/tag/SymbolTransformer.java` | Walks all `Text` nodes recursively; replaces all matching tokens; does not use `CustomNode` |
+
+## Image sizes in the doc viewer
+
+`static/js/image-size.js` and `css/image-size.css`, loaded by `render/markdown.jte` only, so slides and their PDF
+are unaffected. Each `#markdownViewer img` is wrapped in `span.sized-image`, around its link when the link holds
+nothing else. There is a `⋮` button while the shown size differs from the natural size (`ResizeObserver`), visible on hover
+or keyboard focus. It opens
+the image in a `<dialog>` at natural size. Covered by `ImageSizeIT`.

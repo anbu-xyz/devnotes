@@ -171,6 +171,8 @@
         <script src="/js/mermaid-zoom.js"></script>
         <script src="/generated/js/mermaid.min.js" charset="utf-8"></script>
         <script src="/js/excalidraw-view.js"></script>
+        <link rel="stylesheet" href="/css/image-size.css">
+        <script src="/js/image-size.js"></script>
         <script>
             // mermaid is available as a global from mermaid.min.js
 

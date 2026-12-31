@@ -1475,6 +1475,13 @@ always scans the full `docsDirectory`.
 - Broken links are sorted by markdown filename, then by image link.
 - Each broken-link row links directly to the markdown file so you can open and fix it.
 
+## Images
+
+Set an image's size with `![diagram](diagram.png){width=300}`. On a doc page, an image shown at another size than its
+original, whether set like this or shrunk to fit, shows a **⋮** button at its top right while the mouse is over it. **View original size** opens it
+over the page; drag or scroll to move around, and close it with Esc, **×** or a click outside. Slides do not have
+the button.
+
 ## Awesome bar
 
 Type into the box on the folder page's toolbar, or into your browser's address bar once it is set up:

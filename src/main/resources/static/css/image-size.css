@@ -1,0 +1,78 @@
+.sized-image {
+    display: inline-block;
+    position: relative;
+    max-width: 100%;
+}
+
+.image-controls {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 10;
+    opacity: 0;
+}
+
+/* shown while the mouse is over the image, or the keyboard is on the button */
+.sized-image:hover .image-controls, .image-controls:has(:focus-visible) {
+    opacity: 1;
+}
+
+.image-controls[hidden], .image-menu[hidden] {
+    display: none;
+}
+
+.image-more-btn {
+    background: #0b1220;
+    color: gray;
+}
+
+.image-menu {
+    position: absolute;
+    right: 0;
+    top: 100%;
+    background: #121212;
+    border: 1px solid #e0e0e0;
+    padding: 4px;
+    white-space: nowrap;
+}
+
+.image-original {
+    max-width: 96vw;
+    max-height: 94vh;
+    padding: 36px 8px 8px;
+    background: #121212;
+    border: 1px solid #555;
+}
+
+.image-original[open] {
+    display: flex;
+    flex-direction: column;
+}
+
+.image-original::backdrop {
+    background: rgba(0, 0, 0, 0.75);
+}
+
+.image-original-close {
+    position: absolute;
+    top: 4px;
+    right: 8px;
+}
+
+.image-original-scroller {
+    overflow: auto;
+    min-height: 0;
+}
+
+.image-original-scroller img {
+    display: block;
+    max-width: none;
+    cursor: grab;
+    touch-action: none;
+}
+
+@media print {
+    .image-controls, .image-original {
+        display: none !important;
+    }
+}
