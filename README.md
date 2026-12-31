@@ -1489,6 +1489,7 @@ Type into the box on the folder page's toolbar, or into your browser's address b
 | `g java records`      | Searches Google                               |
 | `b64 hello`           | Shows `hello` encoded as Base64               |
 | `b64d aGVsbG8=`       | Shows the text of that Base64                 |
+| `jwt`                 | Opens the JWT parser, ready to paste into     |
 | `?todo list`          | Searches for text that starts with a keyword  |
 | `help`                | Shows the commands                            |
 
@@ -1497,6 +1498,10 @@ The search address is `https://localhost:8443/go?q=%s`.
 
 **Tools → Base64** (`/base64`) encodes and decodes as you type, in the browser. Text given to `b64` or `b64d`
 is part of the page address, so it stays in the browser history.
+
+`jwt` takes no text, so that tokens stay out of the history: paste the token on the parser page, with or without
+`Bearer `. The box on the folder and settings pages drops a token typed into it and opens the parser. The
+browser's own address bar saves what you type before the app sees it, so do not paste tokens there.
 
 ## Building and Running
 

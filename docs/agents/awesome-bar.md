@@ -16,6 +16,7 @@ toolbar, or into the browser's address bar.
 | `help` | `help` | settings page | settings page |
 | `base64-encode` | `b64` | `/base64?text=` | `/base64` |
 | `base64-decode` | `b64d` | `/base64?encoded=` | `/base64` |
+| `jwt` | `jwt` | `/tools/jwt`, the text is dropped | `/tools/jwt` |
 | `web` | `g` (Google) | its address with `%s` replaced | the site's front page |
 
 - A line whose first word is not a keyword is searched for. So is anything after a leading `?`.
@@ -24,8 +25,8 @@ toolbar, or into the browser's address bar.
 ## Settings (`/awesome-bar`)
 
 `AwesomeBarService` keeps the commands in `<docs>/config/awesome-bar.yaml`; without the file, or when it
-cannot be read, the standard commands apply. A saved file without a Base64 action gets it when it is read,
-if its keyword is free, so these two can be renamed but not removed.
+cannot be read, the standard commands apply. A saved file without a Base64 or `jwt` action gets it when it is
+read, if its keyword is free, so these can be renamed but not removed.
 
 `/base64` (`static/js/base64.js`) converts in the browser and fills itself from `text` or `encoded`.
 
@@ -45,6 +46,10 @@ The address is `https://<host>:8443/go?q=%s`. `/opensearch.xml` describes it, an
 pages and the settings page link to that.
 
 ## Safety
+
+Tokens must not get into addresses, which stay in browser history. So `jwt` passes nothing on, and
+`static/js/awesome-bar.js` opens `/tools/jwt` instead of submitting a `/go` box that holds a JWT or starts
+with `Bearer `. Nothing can do this for the browser's address bar.
 
 `/go` is a `GET` that any link can reach:
 

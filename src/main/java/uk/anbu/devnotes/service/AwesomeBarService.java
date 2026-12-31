@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /** The awesome bar's commands, kept in {@code <docs>/config/awesome-bar.yaml}. */
 @Service
@@ -32,7 +33,10 @@ public class AwesomeBarService {
             new AwesomeCommand(List.of("help"), Action.HELP, ""),
             new AwesomeCommand(List.of("b64"), Action.BASE64_ENCODE, ""),
             new AwesomeCommand(List.of("b64d"), Action.BASE64_DECODE, ""),
+            new AwesomeCommand(List.of("jwt"), Action.JWT, ""),
             new AwesomeCommand(List.of("g"), Action.WEB, "https://www.google.com/search?q=%s"));
+
+    private static final Set<Action> LATER = Set.of(Action.BASE64_ENCODE, Action.BASE64_DECODE, Action.JWT);
 
     private final ConfigService configService;
 
@@ -53,19 +57,18 @@ public class AwesomeBarService {
         try {
             var commands = mapper.readValue(file.toFile(), Settings.class).commands();
             validate(commands);
-            return new Commands(withBase64(commands), Optional.empty());
+            return new Commands(withLaterCommands(commands), Optional.empty());
         } catch (IOException | RuntimeException e) {
             log.warn("Using the default awesome bar commands, as {} cannot be read", file, e);
             return new Commands(DEFAULTS, Optional.of("Could not read " + file + ": " + e.getMessage()));
         }
     }
 
-    /** Settings saved before the Base64 commands existed get them, where their keywords are free. */
-    private static List<AwesomeCommand> withBase64(List<AwesomeCommand> saved) {
+    /** Settings saved before these commands existed get them, where their keywords are free. */
+    private static List<AwesomeCommand> withLaterCommands(List<AwesomeCommand> saved) {
         var all = new ArrayList<>(saved);
         DEFAULTS.stream()
-                .filter(command -> command.action() == Action.BASE64_ENCODE
-                        || command.action() == Action.BASE64_DECODE)
+                .filter(command -> LATER.contains(command.action()))
                 .filter(command -> saved.stream().noneMatch(other -> other.action() == command.action()
                         || other.keywords().stream().anyMatch(command.keywords().getFirst()::equalsIgnoreCase)))
                 .forEach(all::add);

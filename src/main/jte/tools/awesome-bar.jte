@@ -15,6 +15,7 @@
     <link rel="stylesheet" type="text/css" href="/css/style.css">
     <link rel="stylesheet" href="/generated/css/font-awesome.min.css">
     <link rel="search" type="application/opensearchdescription+xml" title="devnotes" href="/opensearch.xml">
+    <script defer src="/js/awesome-bar.js"></script>
 </head>
 <body class="p-8">
 <h1><a href="/tools" class="btn-blue-glow"><i class="fas fa-arrow-left"></i></a> Awesome Bar</h1>

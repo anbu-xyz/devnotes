@@ -20,6 +20,7 @@ public record AwesomeCommand(List<String> keywords, Action action, String url) {
         HELP("Show the commands"),
         BASE64_ENCODE("Encode as Base64"),
         BASE64_DECODE("Decode Base64"),
+        JWT("Open the JWT parser"),
         WEB("Web address");
 
         private final String label;

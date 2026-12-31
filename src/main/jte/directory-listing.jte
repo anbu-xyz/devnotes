@@ -15,6 +15,7 @@
     <link rel="search" type="application/opensearchdescription+xml" title="devnotes" href="/opensearch.xml">
     <link rel="stylesheet" href="/generated/css/font-awesome.min.css">
     <title>${title}</title>
+    <script defer src="/js/awesome-bar.js"></script>
 </head>
 <body class="p-8">
 @if(directoryName.isEmpty())

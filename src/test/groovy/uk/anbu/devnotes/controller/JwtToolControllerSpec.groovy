@@ -394,5 +394,22 @@ class JwtToolControllerSpec extends Specification {
         doc.select(".jwt-validation-fail").size() == 1
         doc.select(".jwt-validation-fail").text().contains("Validation error")
     }
-}
 
+    def "a token is parsed with #what in front of it"() {
+        given:
+        def token = buildHmacJwt("s3cret")
+
+        when:
+        def body = controller.parseJwt(prefix + token, null, "s3cret").body
+
+        then:
+        body.contains("user123")
+        body.contains("Signature is valid")
+
+        where:
+        what                     | prefix
+        "nothing"                | ""
+        "Bearer"                 | "Bearer "
+        "a lower case bearer"    | "  bearer\n"
+    }
+}

@@ -14,7 +14,8 @@
 <h1><i class="fas fa-key"></i> JWT Token Parser</h1>
 <p class="muted">Decode and inspect JWT tokens. Optionally validate the signature with a public key or HMAC secret.</p>
 
-<form hx-post="/tools/jwt/parse"
+<form method="post" action="/tools/jwt/parse"
+      hx-post="/tools/jwt/parse"
       hx-target="#jwt-result"
       hx-swap="innerHTML"
       hx-indicator="#jwt-spinner">
@@ -26,6 +27,7 @@
                   class="config-input jwt-token-input"
                   rows="4"
                   placeholder="Paste your JWT token here - eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0...."
+                  autofocus
                   required></textarea>
     </div>
 

@@ -50,6 +50,8 @@ public class GoController {
             case HELP -> redirect("/awesome-bar");
             case BASE64_ENCODE -> base64("text", argument);
             case BASE64_DECODE -> base64("encoded", argument);
+            // no argument is passed on, as a token must not get into an address
+            case JWT -> redirect("/tools/jwt");
             case OPEN -> open(argument);
             case TODO -> todo(argument, request);
             case WEB -> web(read.get().command().orElseThrow(), argument);

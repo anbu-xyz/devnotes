@@ -59,7 +59,8 @@ public class JwtToolController {
             @RequestParam(required = false) String secret) {
         var model = new HashMap<String, Object>();
         try {
-            var result = parseJwtToken(token.trim(), publicKey, secret);
+            var withoutScheme = token.strip().replaceFirst("(?i)^bearer\\s+", "");
+            var result = parseJwtToken(withoutScheme, publicKey, secret);
             model.put("result", result);
         } catch (Exception e) {
             log.debug("JWT parse error", e);
