@@ -24,6 +24,7 @@ import uk.anbu.devnotes.markdown.FrontMatterParser;
 import uk.anbu.devnotes.markdown.slides.SlidesParser;
 import uk.anbu.devnotes.module.MarkdownRenderer;
 import uk.anbu.devnotes.module.SlidesRenderer;
+import uk.anbu.devnotes.markdown.TodoCompletion;
 import uk.anbu.devnotes.markdown.TodoCreatedDateFiller;
 import uk.anbu.devnotes.service.ConfigService;
 import uk.anbu.devnotes.service.RecentViews;
@@ -521,7 +522,9 @@ public class MarkdownController {
             var decodedFilename = URLDecoder.decode(filename, StandardCharsets.UTF_8);
             Path filePath = DocsPaths.resolveEntry(Paths.get(configService.getDocsDirectory()), decodedFilename);
 
-            var processedContent = TodoCreatedDateFiller.fillMissingCreatedDates(content, LocalDate.now());
+            var today = LocalDate.now();
+            var processedContent = TodoCompletion.date(
+                    TodoCreatedDateFiller.fillMissingCreatedDates(content, today), today).markdown();
 
             DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
             LocalDateTime dateTime = LocalDateTime.parse(timestampOfFileInEditor, formatter);

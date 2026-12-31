@@ -1572,6 +1572,11 @@ item is inserted at the **top** of the list and the file is saved automatically.
 When you save a markdown file, any todo item that is missing a `created` date is automatically
 given today's date.
 
+A completed item is given a `completed` date, which is removed if its status changes back. **60 days after that date
+the item is deleted**, from the `todo` blocks of every page. This happens once a day and shortly after the app starts.
+Pages open in the editor wait for the next run. If the docs folder is a Git repository, deleted items remain in its
+history once committed.
+
 Additional tips can be found in the [todo-tip.md](docs/todo-tip.md) file.
 
 ## Workarounds

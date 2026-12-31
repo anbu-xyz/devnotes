@@ -127,7 +127,7 @@ class TodoApiSpec extends Specification {
         document.paths["/api/v1/todos"].post.requestBody.content["application/json"].schema["\$ref"].endsWith("/NewTodo")
         document.components.schemas.NewTodo.required == ["summary"]
         document.components.schemas.Todo.get('properties').keySet() ==
-                ["id", "summary", "status", "created", "due", "description"] as Set
+                ["id", "summary", "status", "created", "due", "description", "completed"] as Set
         document.paths["/api/v1/todos"].post.responses.keySet() == ["201", "400", "409"] as Set
     }
 }

@@ -105,3 +105,12 @@ The `created` date of the edited item is always preserved unchanged.
 | `test/.../TodoBlockTranslatorSpec.groovy` | 84 Spock feature methods (dual-threshold colouring, highest-criticality selection, Open(days)/Due-in columns, markdown descriptions, status badges, widget structure, filter bar, next-state button, edit button) |
 | `test/.../TodoStatusControllerSpec.groovy` | 41 Spock feature methods (status transitions, multi-item update, file persistence, save-filters, 404/400 error cases, add-item: prepend order, created date, due/description/status fields, hash update; edit-item: summary/status/due/description update, created preservation, multi-item targeting, hash update) |
 | `test/.../TodoCreatedDateFillerSpec.groovy` | 17 Spock feature methods (fence detection, per-item injection, CRLF preservation, nested-key false-positive guard) |
+
+## Completion dates and deletion
+
+Items with status `completed` carry `completed: yyyy-MM-dd` (`TodoItem.dateCompletion`, applied whenever
+`TodoService` writes a block; `markdown/TodoCompletion` does it line by line when the editor saves). The daily
+`scheduled/TodoCleanupTask` → `service/TodoCleanupService` deletes items completed 60 or more days ago from every
+page. It changes only the affected items' lines, dates items completed outside the app, skips pages open in the
+editor, and leaves a block it cannot safely change, with a warning. Specs: `TodoCompletionSpec`,
+`TodoCleanupServiceSpec`.

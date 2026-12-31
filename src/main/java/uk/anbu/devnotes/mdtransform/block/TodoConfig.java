@@ -99,11 +99,24 @@ public class TodoConfig {
         @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd")
         private LocalDate created;
 
+        /** When the status became completed; {@code null} for any other status. */
+        @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd")
+        private LocalDate completed;
+
         @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd")
         private LocalDate due;
 
         private String description;
 
         private TodoStatus status;
+
+        /** Gives a completed item without a date today's, and takes it from any other item. */
+        public void dateCompletion(LocalDate today) {
+            if (status != TodoStatus.COMPLETED) {
+                completed = null;
+            } else if (completed == null) {
+                completed = today;
+            }
+        }
     }
 }

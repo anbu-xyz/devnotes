@@ -59,7 +59,8 @@ public class TodoService {
     private final EditLockService editLockService;
 
     /** A todo item as the API shows it. */
-    public record Todo(String id, String summary, String status, String created, String due, String description) {
+    public record Todo(String id, String summary, String status, String created, String due, String description,
+                       String completed) {
     }
 
     public record BlockUpdate(String updatedMarkdown, String newYaml) {
@@ -283,7 +284,8 @@ public class TodoService {
     private static Todo view(TodoConfig.TodoItem item, String id) {
         var status = item.getStatus() == null ? null : item.getStatus().name().toLowerCase().replace('_', '-');
         return new Todo(id, item.getSummary(), status, Objects.toString(item.getCreated(), null),
-                Objects.toString(item.getDue(), null), item.getDescription());
+                Objects.toString(item.getDue(), null), item.getDescription(),
+                Objects.toString(item.getCompleted(), null));
     }
 
     // ── file ──────────────────────────────────────────────────────────────────
@@ -340,6 +342,9 @@ public class TodoService {
     }
 
     private static String write(TodoConfig config) throws IOException {
+        if (config.getItems() != null) {
+            config.getItems().forEach(item -> item.dateCompletion(LocalDate.now()));
+        }
         return mapper().writeValueAsString(config);
     }
 

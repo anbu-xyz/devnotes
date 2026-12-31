@@ -26,6 +26,8 @@ curl --cacert $CA -X DELETE https://localhost:8443/api/v1/todos/ID
 
 ## Behaviour
 
+- Items include `completed`, the date they were completed; it cannot be set. Items are deleted 60 days after it
+  (see [todo blocks](todo-blocks.md#completion-dates-and-deletion)).
 - Only the first ` ```todo ` block of `Todo.md` whose fences start their lines is used. A missing file
   or block is created by the first `POST`. The `## Fleeting` list is not part of the API.
 - The block is re-written as YAML, as the page buttons do: comments and unknown keys inside it are lost.
