@@ -1,5 +1,7 @@
 # Developer Notes
 
+[![CI](https://github.com/anbu-xyz/devnotes/actions/workflows/ci.yml/badge.svg)](https://github.com/anbu-xyz/devnotes/actions/workflows/ci.yml)
+
 This is my personal wiki for jotting down notes, code snippets, and documentation related to my projects. It is built
 with Java Spring Boot, and uses a custom Markdown parser to support executable Groovy blocks, database metadata
 documentation, and other dynamic features.
@@ -1564,6 +1566,12 @@ mvn verify -Pe2e "-Djacoco.skip=true"
 
 The first run downloads the Playwright browsers. Screenshots are written to `target/playwright/` (with a trace) and
 `target/e2e-screenshots/`. For the wiki page test, add `-Dplaywright.headed=true` to watch the browser.
+
+## Continuous integration
+
+GitHub Actions (`.github/workflows/ci.yml`) runs `mvn verify -Pe2e`, with the coverage limits, on Linux for every push
+to `main` and every pull request, and can be started from the Actions tab. When a run fails, its test reports,
+screenshots and traces are attached to it.
 
 ## Adding todo items
 
