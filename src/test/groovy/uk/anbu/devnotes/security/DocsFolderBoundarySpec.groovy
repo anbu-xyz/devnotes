@@ -77,6 +77,16 @@ class DocsFolderBoundarySpec extends Specification {
         ((Logger) LoggerFactory.getLogger("uk.anbu.devnotes.util.DocsPaths")).detachAppender(refusals)
     }
 
+    /**
+     * A leading slash means "from the docs folder", so where full paths start with one (Linux, macOS)
+     * these requests stay inside and there is nothing to refuse.
+     */
+    private static List<String> staysInsideWhenFullPathStartsWithSlash() {
+        OUTSIDE.toString().startsWith("/")
+                ? ["deleting by full path", "listing a folder", "reading by full path", "a plantuml file"]
+                : []
+    }
+
     private static void outside(String name, String content) {
         Files.writeString(OUTSIDE.resolve(name), content)
     }
@@ -129,7 +139,7 @@ class DocsFolderBoundarySpec extends Specification {
         then:
         snapshot() == before
         !result.body.contains(SECRET)
-        !refusals.list.empty
+        !refusals.list.empty || name in staysInsideWhenFullPathStartsWithSlash()
 
         where:
         name                     | request

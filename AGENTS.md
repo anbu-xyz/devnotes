@@ -158,8 +158,8 @@ start; the derived AES-256-GCM key is kept only in JVM memory.
 
 ## CI
 
-A `Jenkinsfile` at the project root runs `mvn clean test` and reports status back to GitHub via
-the commit-status API. No deployment step is included.
+GitHub Actions (`.github/workflows/ci.yml`) runs `mvn verify -Pe2e` on Linux, with the coverage limits, for pushes
+to `main` and pull requests. Tests must pass on Linux as well as Windows. No deployment step is included.
 
 ---
 
