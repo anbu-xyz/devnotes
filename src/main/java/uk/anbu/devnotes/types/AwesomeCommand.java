@@ -18,6 +18,8 @@ public record AwesomeCommand(List<String> keywords, Action action, String url) {
         TODO("Add a todo"),
         OPEN("Open a page"),
         HELP("Show the commands"),
+        BASE64_ENCODE("Encode as Base64"),
+        BASE64_DECODE("Decode Base64"),
         WEB("Web address");
 
         private final String label;
@@ -32,12 +34,12 @@ public record AwesomeCommand(List<String> keywords, Action action, String url) {
 
         @JsonValue
         public String id() {
-            return name().toLowerCase(Locale.ROOT);
+            return name().toLowerCase(Locale.ROOT).replace('_', '-');
         }
 
         @JsonCreator
         public static Action of(String id) {
-            return valueOf(id.toUpperCase(Locale.ROOT));
+            return valueOf(id.toUpperCase(Locale.ROOT).replace('-', '_'));
         }
     }
 }

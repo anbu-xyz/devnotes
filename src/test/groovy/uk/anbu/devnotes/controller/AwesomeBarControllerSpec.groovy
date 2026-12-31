@@ -73,6 +73,10 @@ class AwesomeBarControllerSpec extends Specification {
         "todo"                  || "/markdown?filename=Todo.md"
         "g java records & more" || "https://www.google.com/search?q=java%20records%20%26%20more"
         "g"                     || "https://www.google.com/"
+        "b64"                   || "/base64"
+        "b64 hello & bye"       || "/base64?text=hello%20%26%20bye"
+        "B64D"                  || "/base64"
+        "b64d a+b/c="           || "/base64?encoded=a%2Bb%2Fc%3D"
     }
 
     def "the old command address leads to the new one"() {
@@ -126,7 +130,9 @@ class AwesomeBarControllerSpec extends Specification {
         response.statusCode.value() == 302
         service.load().commands() == [
                 new AwesomeCommand(["find", "f"], AwesomeCommand.Action.SEARCH, ""),
-                new AwesomeCommand(["gh"], AwesomeCommand.Action.WEB, "https://github.com/search?q=%s")]
+                new AwesomeCommand(["gh"], AwesomeCommand.Action.WEB, "https://github.com/search?q=%s"),
+                new AwesomeCommand(["b64"], AwesomeCommand.Action.BASE64_ENCODE, ""),
+                new AwesomeCommand(["b64d"], AwesomeCommand.Action.BASE64_DECODE, "")]
         location("f x") == "/search?q=x"
         location("gh x") == "https://github.com/search?q=x"
         location("g x") == "/search?q=g%20x"
@@ -136,6 +142,20 @@ class AwesomeBarControllerSpec extends Specification {
 
         then:
         service.load().commands() == AwesomeBarService.DEFAULTS
+    }
+
+    def "a renamed Base64 command is kept, and a taken keyword is not reused"() {
+        when:
+        controller.save(form([
+                ["enc", "base64-encode", ""],
+                ["B64D", "search", ""]]), request())
+
+        then:
+        service.load().commands() == [
+                new AwesomeCommand(["enc"], AwesomeCommand.Action.BASE64_ENCODE, ""),
+                new AwesomeCommand(["B64D"], AwesomeCommand.Action.SEARCH, "")]
+        location("enc x") == "/base64?text=x"
+        location("b64d x") == "/search?q=x"
     }
 
     def "#problem is refused and what was typed is kept"() {

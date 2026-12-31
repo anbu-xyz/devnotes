@@ -1487,11 +1487,16 @@ Type into the box on the folder page's toolbar, or into your browser's address b
 | `todo call the bank`  | Adds to the fleeting todo list (`t`)          |
 | `open release notes`  | Opens a page by name (`o`)                    |
 | `g java records`      | Searches Google                               |
+| `b64 hello`           | Shows `hello` encoded as Base64               |
+| `b64d aGVsbG8=`       | Shows the text of that Base64                 |
 | `?todo list`          | Searches for text that starts with a keyword  |
 | `help`                | Shows the commands                            |
 
 **Tools → Awesome Bar** changes the keywords, adds web commands such as `g` for other sites, and explains browser setup.
 The search address is `https://localhost:8443/go?q=%s`.
+
+**Tools → Base64** (`/base64`) encodes and decodes as you type, in the browser. Text given to `b64` or `b64d`
+is part of the page address, so it stays in the browser history.
 
 ## Building and Running
 

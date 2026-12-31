@@ -41,8 +41,8 @@
     <div class="tool-cards">
         <a href="/base64" class="tool-card">
             <i class="fas fa-code"></i>
-            <span class="tool-name">Base64 Encoder</span>
-            <span class="tool-description">Encode and decode Base64</span>
+            <span class="tool-name">Base64</span>
+            <span class="tool-description">Encode and decode as you type</span>
         </a>
         <a href="/tools/jwt" class="tool-card">
             <i class="fas fa-key"></i>

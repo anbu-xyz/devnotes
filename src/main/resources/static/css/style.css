@@ -1786,3 +1786,7 @@ dialog.cache-clear-dialog::backdrop {
 .awesome-bar-commands input[name="url"] {
     width: 28rem;
 }
+
+.base64-error {
+    color: #e57373;
+}

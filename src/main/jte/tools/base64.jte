@@ -1,35 +1,23 @@
-@import java.util.Map
-
-@param String markdownDirectory
-
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" type="text/css" href="/css/style.css">
     <link rel="stylesheet" href="/generated/css/font-awesome.min.css">
-    <script defer src="/generated/js/alpine.min.js"></script>
-    <script src="/generated/js/htmx.min.js"></script>
-    <script src="/generated/js/htmx-json-enc.js"></script>
-    <title>Configuration</title>
+    <script defer src="/js/base64.js"></script>
+    <title>Base64</title>
 </head>
-<body class="p-8" x-data="{ showNewDataSourceForm: false, newDataSourceName: '' }">
-<h1>Base64 Utils</h1>
+<body class="p-8">
+<h1><a href="/tools" class="btn-blue-glow"><i class="fas fa-arrow-left"></i></a> Base64</h1>
 
 <div class="form-group">
-    <h3>Base64 Encode</h3>
-    <form hx-post="/base64" hx-ext="json-enc" hx-target="#result">
-    <label for="encodedText">Encoded Text:</label>
-    <textarea id="encodedText" name="encodedText" class="config-input"></textarea>
-    <label for="decodeToFile">Decode To File:</label>
-    <input type="text" id="decodeToFile" name="decodeToFile" class="config-input">
-    <button type="submit" class="btn-blue-glow">
-        <i class="fas fa-save"></i>
-    </button>
-    </form>
-    <div id="result" class="mt-4">
-    </div>
+    <label for="plainText">Text:</label>
+    <textarea id="plainText" class="config-input" rows="10" spellcheck="false" autofocus></textarea>
+    <label for="encodedText">Base64:</label>
+    <textarea id="encodedText" class="config-input" rows="10" spellcheck="false"></textarea>
+    <p id="base64-error" class="base64-error" role="status"></p>
 </div>
 
 </body>
 </html>
-

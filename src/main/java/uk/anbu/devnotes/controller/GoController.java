@@ -48,6 +48,8 @@ public class GoController {
             case SEARCH -> redirect(argument.isEmpty() ? "/awesome-bar" : "/search?q=" + encode(argument));
             case LOCATE -> redirect(argument.isEmpty() ? "/awesome-bar" : "/searchLocation?q=" + encode(argument));
             case HELP -> redirect("/awesome-bar");
+            case BASE64_ENCODE -> base64("text", argument);
+            case BASE64_DECODE -> base64("encoded", argument);
             case OPEN -> open(argument);
             case TODO -> todo(argument, request);
             case WEB -> web(read.get().command().orElseThrow(), argument);
@@ -58,6 +60,10 @@ public class GoController {
     @GetMapping("/awesome-bar/command")
     public ResponseEntity<String> oldCommand(@RequestParam("q") String line) {
         return redirect("/go?q=" + encode(line));
+    }
+
+    private static ResponseEntity<String> base64(String box, String argument) {
+        return redirect(argument.isEmpty() ? "/base64" : "/base64?" + box + "=" + encode(argument));
     }
 
     private ResponseEntity<String> open(String name) {

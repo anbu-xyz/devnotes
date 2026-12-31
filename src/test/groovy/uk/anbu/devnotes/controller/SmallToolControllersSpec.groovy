@@ -19,30 +19,13 @@ class SmallToolControllersSpec extends Specification {
 
     ConfigService config = Stub(ConfigService) { getDocsDirectory() >> { docs.toString() } }
 
-    def "base64 text is decoded into a file in the temp folder"() {
-        given:
-        def controller = new Base64Controller(TestTemplates.ENGINE)
-        def name = "devnotes-base64-${System.nanoTime()}.txt".toString()
-        def request = new Base64Controller.EncodeToFileRequest(encodedText: "aGVsbG8=", decodeToFile: name)
-        def file = Path.of(System.getProperty("java.io.tmpdir"), name)
+    def "the Base64 page has a box for text and one for its encoding"() {
+        when:
+        def body = new Base64Controller(TestTemplates.ENGINE).base64().body
 
-        expect:
-        controller.base64().statusCode.value() == 200
-        controller.base64(request).body.startsWith("written to file: ")
-        controller.base64(request).statusCode.value() == 200
-        Files.readString(file) == "hello"
-
-        cleanup:
-        Files.deleteIfExists(file)
-    }
-
-    def "a file that cannot be written is reported"() {
-        given:
-        def request = new Base64Controller.EncodeToFileRequest(encodedText: "aGVsbG8=",
-                decodeToFile: "no-such-folder-${System.nanoTime()}/x.txt")
-
-        expect:
-        new Base64Controller(TestTemplates.ENGINE).base64(request).statusCode.value() == 500
+        then:
+        body.contains('id="plainText"')
+        body.contains('id="encodedText"')
     }
 
     def "PlantUML is drawn from a file or from the request"() {

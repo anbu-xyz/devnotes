@@ -14,6 +14,8 @@ toolbar, or into the browser's address bar.
 | `todo` | `todo`, `t` | adds to the fleeting list, then shows `Todo.md` | shows `Todo.md` |
 | `open` | `open`, `o` | the page found as for `[[links]]` (`WikiPageIndex`) | `/` |
 | `help` | `help` | settings page | settings page |
+| `base64-encode` | `b64` | `/base64?text=` | `/base64` |
+| `base64-decode` | `b64d` | `/base64?encoded=` | `/base64` |
 | `web` | `g` (Google) | its address with `%s` replaced | the site's front page |
 
 - A line whose first word is not a keyword is searched for. So is anything after a leading `?`.
@@ -22,7 +24,10 @@ toolbar, or into the browser's address bar.
 ## Settings (`/awesome-bar`)
 
 `AwesomeBarService` keeps the commands in `<docs>/config/awesome-bar.yaml`; without the file, or when it
-cannot be read, the standard commands apply.
+cannot be read, the standard commands apply. A saved file without a Base64 action gets it when it is read,
+if its keyword is free, so these two can be renamed but not removed.
+
+`/base64` (`static/js/base64.js`) converts in the browser and fills itself from `text` or `encoded`.
 
 ```yaml
 commands:

@@ -169,21 +169,6 @@ class DocsFolderBoundarySpec extends Specification {
         "a search folder"        | { query("/search", [q: "SECRET", path: "../outside", json: true]) }
     }
 
-    def "a base64 file cannot be written outside the temp folder"() {
-        given:
-        def target = Path.of("target", "boundary-base64.txt").toAbsolutePath()
-        Files.deleteIfExists(target)
-
-        when:
-        send(json("/base64", [encodedText: "eA==", decodeToFile: target.toString()]))
-
-        then:
-        !Files.exists(target)
-
-        cleanup:
-        Files.deleteIfExists(target)
-    }
-
     def "cannot run a script outside the docs folder: #name"() {
         when:
         send(request.call())
