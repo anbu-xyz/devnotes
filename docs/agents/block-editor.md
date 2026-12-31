@@ -5,7 +5,7 @@ An **Edit** option in the **⋮** context menus of `data` and `groovy-exec` rend
 **CM6 language support:**
 
 - `@codemirror/lang-yaml` is added to `src/main/js/package.json` and exported as `yaml` from `entry.js`.
-- `window.initBlockEditorCM(mountEl, content, lang)` is exposed in `markdown.jte`'s `<script type="module">` block: it creates a standalone `EditorView` inside the supplied mount element (separate from `window.editorView`). `lang` is `'yaml'` for data blocks and `'plain'` for groovy blocks (plain `basicSetup` only).
+- `window.initBlockEditorCM(mountEl, content, lang)` is exposed in `static/js/codemirror-setup.js` (loaded as a module by `markdown.jte`): it creates a standalone `EditorView` inside the supplied mount element (separate from `window.editorView`). `lang` is `'yaml'` for data blocks and `'plain'` for groovy blocks (plain `basicSetup` only).
 
 **Dialog structure** (added to `markdown.jte`):
 

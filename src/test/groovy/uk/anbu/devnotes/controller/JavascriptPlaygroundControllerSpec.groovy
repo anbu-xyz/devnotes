@@ -78,7 +78,7 @@ class JavascriptPlaygroundControllerSpec extends Specification {
 
         then:
         page.contains("kept")
-        page.contains("serverMode = '" + shown + "'")
+        page.contains('data-render-mode="' + shown + '"')
 
         where:
         mode     | shown

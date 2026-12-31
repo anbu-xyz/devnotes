@@ -83,6 +83,16 @@ references anywhere in the codebase.  Mapping of logical asset → local path:
 > as a global in a subsequent non-module `<script>` block - **not** `<script type="module">` with
 > an `import` statement.
 
+## Page scripts and styles
+
+Templates hold no `<script>` or `<style>` bodies and no `on*=` handlers: a page's code is in `static/js/` and
+`static/css/` (committed, unlike `static/generated/`).
+
+- A server value goes on an element as a `data-` attribute (`data-slide-count="${slideCount}"`) and the script
+  reads it from `dataset`. Write booleans with `String.valueOf`, or JTE treats them as HTML boolean attributes.
+- Scripts in htmx fragments (`markdown-viewer.js`, `slides-viewer.js`, `copy-yaml.js`) run again on each swap,
+  so they declare nothing at the top level and do not add a second listener to an old element.
+
 ## Common tasks
 
 | Task | What to change |
