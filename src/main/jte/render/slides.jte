@@ -38,20 +38,9 @@
         <script src="/js/mermaid-zoom.js"></script>
         <script src="/generated/js/mermaid.min.js" charset="utf-8"></script>
         <script src="/js/excalidraw-view.js"></script>
-        <script>
-            // mermaid is available as a global from mermaid.min.js
-            mermaid.initialize({ startOnLoad: false, layout: 'dagre', look: 'classic', theme: 'dark' });
-            window.mermaid = mermaid;
-            // Signal that mermaid is ready so slides-viewer.jte can render diagrams
-            // even when the HTMX fragment loads before this module finishes.
-            window.dispatchEvent(new CustomEvent('mermaidReady'));
-        </script>
+        <script src="/js/slides-mermaid.js"></script>
         <script src="/js/slides.js"></script>
         <script src="/js/slides-print.js"></script>
-        <script>
-            document.addEventListener('DOMContentLoaded', function () {
-                htmx.trigger('#hiddenSlidesButton', 'click');
-            });
-        </script>
+        <script src="/js/slides-page.js"></script>
     </body>
 </html>

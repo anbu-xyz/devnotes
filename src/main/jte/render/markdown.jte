@@ -17,7 +17,7 @@
         <script defer src="/generated/js/alpine.min.js"></script>
         <title>${title}</title>
     </head>
-        <body class="p-8" x-data="{ editMode: ${editMode}, isSlides: ${isSlides} }">
+        <body class="p-8" data-edit-mode="${String.valueOf(editMode)}" x-data="{ editMode: ${editMode}, isSlides: ${isSlides} }">
         <div id="markdownViewer" x-cloak x-show="!editMode">
             Loading...
         </div>
@@ -80,59 +80,18 @@
             </p>
             <div class="edit-lock-dialog-actions">
                 <button class="edit-lock-force-btn"
-                        onclick="document.getElementById('edit-lock-dialog').close(); openEditModeForce()">
+                        id="edit-lock-force">
                     Force Edit
                 </button>
                 <button class="btn-blue-glow"
-                        onclick="document.getElementById('edit-lock-dialog').close()">
+                        id="edit-lock-cancel">
                     OK
                 </button>
             </div>
         </dialog>
         <!-- JavaScript -->
         <script src="/generated/js/prism-bundle.js"></script>
-        <script type="module">
-            import { basicSetup, EditorView, markdown, yaml, oneDark } from '/generated/js/codemirror-bundle.js';
-
-            window.initCodeMirrorEditor = function(mountId, initialContent) {
-                const mountEl = document.getElementById(mountId);
-                if (!mountEl) return;
-                if (window.editorView) {
-                    window.editorView.destroy();
-                    window.editorView = null;
-                }
-                window.editorView = new EditorView({
-                    doc: initialContent || '',
-                    extensions: [
-                        basicSetup,
-                        markdown(),
-                        oneDark,
-                        EditorView.lineWrapping,
-                    ],
-                    parent: mountEl,
-                });
-            };
-            window._cm6ready = true;
-            window.dispatchEvent(new Event('cm6ready'));
-
-            // Block-editor CM6 factory (separate from the main page editor)
-            window._blockEditorView = null;
-            window.initBlockEditorCM = function(mountEl, content, lang) {
-                if (window._blockEditorView) {
-                    window._blockEditorView.destroy();
-                    window._blockEditorView = null;
-                }
-                const extensions = [basicSetup, oneDark, EditorView.lineWrapping];
-                if (lang === 'yaml') extensions.push(yaml());
-                // 'plain' → no language extension; just basicSetup
-                window._blockEditorView = new EditorView({
-                    doc: content || '',
-                    extensions,
-                    parent: mountEl,
-                });
-                return window._blockEditorView;
-            };
-        </script>
+        <script type="module" src="/js/codemirror-setup.js"></script>
         <script src="/js/paste-image.js"></script>
         <!-- Block editor dialog: used for inline editing of data/groovy-exec blocks -->
         <dialog id="block-editor-dialog">
@@ -145,60 +104,14 @@
             </div>
         </dialog>
         <script src="/js/markdown.js"></script>
-        <script>
-            if (${editMode}) {
-                document.addEventListener('DOMContentLoaded', async function() {
-                    const acquired = await acquireEditLock();
-                    if (!acquired) {
-                        // Another session holds the lock - revert to view mode
-                        const body = document.querySelector('[x-data]');
-                        if (body && body._x_dataStack && body._x_dataStack[0]) {
-                            body._x_dataStack[0].editMode = false;
-                        }
-                        setEditModeUrl(false);
-                        document.getElementById('edit-lock-dialog').showModal();
-                        htmx.trigger('#hiddenViewButton', 'click');
-                    } else {
-                        htmx.trigger('#hiddenEditButton', 'click');
-                    }
-                });
-            } else {
-                document.addEventListener('DOMContentLoaded', function() {
-                    htmx.trigger('#hiddenViewButton', 'click');
-                });
-            }
-        </script>
+        <script src="/js/markdown-page.js"></script>
         <link rel="stylesheet" href="/css/mermaid-zoom.css">
         <script src="/js/mermaid-zoom.js"></script>
         <script src="/generated/js/mermaid.min.js" charset="utf-8"></script>
         <script src="/js/excalidraw-view.js"></script>
         <link rel="stylesheet" href="/css/image-size.css">
         <script src="/js/image-size.js"></script>
-        <script>
-            // mermaid is available as a global from mermaid.min.js
-
-            const MERMAID_THEME_KEY = 'mermaidTheme';
-            const defaultTheme = 'dark';
-
-            function applyTheme(theme) {
-                mermaid.initialize({ startOnLoad: false, layout: 'dagre', look: 'classic', theme });
-                window.mermaid = mermaid;
-                window._mermaidTheme = theme;
-            }
-
-            window.setMermaidTheme = function(theme) {
-                localStorage.setItem(MERMAID_THEME_KEY, theme);
-                applyTheme(theme);
-                document.querySelectorAll('.mermaid[data-source]').forEach(el => {
-                    el.textContent = el.dataset.source;
-                    el.removeAttribute('data-processed');
-                });
-                window.mermaid.run({ querySelector: '.mermaid' });
-                document.querySelectorAll('.mermaid-theme-picker').forEach(sel => { sel.value = theme; });
-            };
-
-            applyTheme(localStorage.getItem(MERMAID_THEME_KEY) || defaultTheme);
-        </script>
+        <script src="/js/mermaid-theme.js"></script>
     </body>
 </html>
 

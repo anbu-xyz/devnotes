@@ -16,8 +16,7 @@
             <div class="db-meta-diff-undocumented-header">
                 <span>⚠️ Undocumented DB column(s) (${undocumented.size()})</span>
                 <button class="db-meta-copy-btn"
-                        data-yaml="${undocumentedYaml}"
-                        onclick="(function(btn){navigator.clipboard.writeText(btn.dataset.yaml).then(function(){var t=btn.textContent;btn.textContent='✅ Copied!';setTimeout(function(){btn.textContent=t;},1500);}).catch(function(){btn.textContent='❌ Failed';setTimeout(function(){btn.textContent=t;},1500);});})(this)">
+                        data-yaml="${undocumentedYaml}">
                     📋 Copy YAML
                 </button>
             </div>
@@ -40,3 +39,4 @@
         </div>
     @endif
 </div>
+<script src="/js/copy-yaml.js"></script>

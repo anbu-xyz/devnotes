@@ -140,8 +140,29 @@ function writeToClipboard(text) {
         .then(() => alert("location copied to clipboard"));
 }
 
+// what each element with data-action does, given its data-name
+const actions = {
+    'copy-location': writeToClipboard,
+    'new-markdown': createMarkdown,
+    'new-folder': createSubdirectory,
+    'search': searchSubdirectory,
+    'recent': recentlyModified,
+    'upload': () => document.getElementById('file-upload').click(),
+    'render': renderPlantUml,
+    'execute': executeGroovyScript,
+    'rename': renameEntry,
+    'copy': copyFileEntry,
+    'delete': deleteEntry
+};
+
 // Event listeners
 document.addEventListener('DOMContentLoaded', () => {
+    // on each element, as the action menus stop clicks from reaching the document
+    document.querySelectorAll('[data-action]').forEach(element => {
+        element.addEventListener('click', () => actions[element.dataset.action](element.dataset.name));
+    });
+    document.getElementById('file-upload').addEventListener('change', e => uploadFile(e.target.files[0]));
+
     // Entry link hover
     document.querySelectorAll('.entry-link').forEach(link => {
         link.addEventListener('mouseenter', (e) => {

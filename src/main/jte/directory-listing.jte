@@ -20,31 +20,31 @@
 <body class="p-8">
 @if(directoryName.isEmpty())
     <h1>
-        <i class="fas fa-home" onclick="writeToClipboard('${fileSystemPath}')"></i>
+        <i class="fas fa-home" data-action="copy-location" data-name="${fileSystemPath}"></i>
     </h1>
 @else
-    <h1>${directoryName}/ <i class="fas fa-copy" onclick="writeToClipboard('${fileSystemPath}')"></i></h1>
+    <h1>${directoryName}/ <i class="fas fa-copy" data-action="copy-location" data-name="${fileSystemPath}"></i></h1>
 @endif
 
 <div class="mt-8">
-    <button onclick="createMarkdown()" class="btn-blue-glow" title="New Markdown">
+    <button data-action="new-markdown" class="btn-blue-glow" title="New Markdown">
         <i class="fas fa-file-alt tool-button"></i>
     </button>
-    <button onclick="createSubdirectory()" class="btn-blue-glow" title="New Folder">
+    <button data-action="new-folder" class="btn-blue-glow" title="New Folder">
         <i class="fas fa-folder-plus tool-button"></i>
     </button>
     |
-    <button onclick="searchSubdirectory('${directoryName}')" class="btn-blue-glow" title="Search Folder">
+    <button data-action="search" data-name="${directoryName}" class="btn-blue-glow" title="Search Folder">
         <i class="fas fa-search tool-button"></i>
     </button>
-    <button onclick="recentlyModified()" class="btn-blue-glow" title="Recently Modified Files">
+    <button data-action="recent" class="btn-blue-glow" title="Recently Modified Files">
         <i class="fas fa-history tool-button"></i>
     </button>
     |
-    <button onclick="document.getElementById('file-upload').click()" class="btn-blue-glow" title="Upload File">
+    <button data-action="upload" class="btn-blue-glow" title="Upload File">
         <i class="fas fa-upload tool-button"></i>
     </button>
-    <input type="file" id="file-upload" style="display: none;" onchange="uploadFile(this.files[0])">
+    <input type="file" id="file-upload" style="display: none;">
     |
     <button class="btn-blue-glow" title="Tools">
         <a href="/tools">
@@ -80,26 +80,26 @@
             </div>
             <div class="entry-actions" id="actions-${entry.filename()}">
                 @if(entry.fileType().equals("puml"))
-                    <button onclick="renderPlantUml('${entry.filename()}')">
+                    <button data-action="render" data-name="${entry.filename()}">
                         <i class="fas fa-draw-polygon"></i>Render
                     </button>
                     <hr>
                 @endif
                 @if(entry.fileType().equals("groovy"))
-                    <button onclick="executeGroovyScript('${entry.filename()}')">
+                    <button data-action="execute" data-name="${entry.filename()}">
                         <i class="fas fa-play"></i>Execute
                     </button>
                     <hr>
                 @endif
-                <button onclick="renameEntry('${entry.filename()}')">
+                <button data-action="rename" data-name="${entry.filename()}">
                     <i class="fas fa-edit"></i>Rename
                 </button>
                 @if(!entry.isDirectory())
-                    <button onclick="copyFileEntry('${entry.filename()}')">
+                    <button data-action="copy" data-name="${entry.filename()}">
                         <i class="fas fa-copy"></i>Make a Copy
                     </button>
                 @endif
-                <button onclick="deleteEntry('${entry.filename()}')">
+                <button data-action="delete" data-name="${entry.filename()}">
                     <i class="fas fa-trash-alt"></i>Delete
                 </button>
             </div>

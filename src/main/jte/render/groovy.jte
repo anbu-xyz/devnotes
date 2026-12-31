@@ -19,24 +19,9 @@
 
 <pre><code class="language-groovy">$unsafe{groovyCodeContent}</code></pre>
 
-<script>Prism.highlightAll();</script>
+<script src="/js/prism-highlight.js"></script>
 
-<script>
-    const source = document.querySelector('pre code').textContent;
-    const filename = document.getElementById('playgroundBtn').dataset.filename;
-
-    document.getElementById('playgroundBtn').addEventListener('click', async () => {
-        try {
-            await fetch('/groovy-playground/autosave', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ script: source, renderMode: 'text' })
-            });
-        } catch (e) { /* navigate anyway */ }
-        localStorage.setItem('groovyPlaygroundSavePath', filename);
-        window.location.href = '/groovy-playground';
-    });
-</script>
+<script src="/js/groovy-output.js"></script>
 
 </body>
 </html>

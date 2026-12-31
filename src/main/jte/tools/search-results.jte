@@ -23,7 +23,7 @@
 <h1><i class="fas fa-search"></i> Search Results</h1>
 
 <div class="mt-4">
-    <button class="btn-blue-glow" onclick="history.back()">
+    <button class="btn-blue-glow" id="back">
         <i class="fas fa-arrow-left"></i> Back
     </button>
 </div>
@@ -68,5 +68,6 @@
     </ul>
 @endif
 
+<script src="/js/search-results.js"></script>
 </body>
 </html>
