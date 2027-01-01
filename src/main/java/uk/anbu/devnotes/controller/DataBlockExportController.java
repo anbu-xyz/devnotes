@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import uk.anbu.devnotes.markdown.code.DataBlockTranslator;
+import uk.anbu.devnotes.markdown.code.datablock.DateTimeValues;
 import uk.anbu.devnotes.markdown.code.datablock.DataBlocks;
 import uk.anbu.devnotes.mdtransform.block.ParameterRegistry;
 import uk.anbu.devnotes.markdown.code.datablock.YamlCodeblockConfig;
@@ -245,7 +246,7 @@ public class DataBlockExportController {
         while (rs.next()) {
             var row = sheet.createRow(rowIdx++);
             for (int i = 0; i < colLabels.size(); i++) {
-                writeDataCell(row.createCell(i), colLabels.get(i), rs.getObject(i + 1));
+                writeDataCell(row.createCell(i), colLabels.get(i), DateTimeValues.read(rs, i + 1));
             }
         }
     }
@@ -273,7 +274,6 @@ public class DataBlockExportController {
             case Boolean     b            -> cell.setCellValue(b);
             case BigDecimal  bd           -> cell.setCellValue(bd.doubleValue());
             case Number      n            -> cell.setCellValue(n.doubleValue());
-            case java.sql.Timestamp ts    -> cell.setCellValue(ts.toLocalDateTime().toString());
             case java.sql.Date      d     -> cell.setCellValue(d.toLocalDate().toString());
             case Blob ignored             -> cell.setCellValue("<blob>");
             default                       -> cell.setCellValue(value.toString());

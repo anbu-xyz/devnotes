@@ -111,3 +111,12 @@ All JDBC connections are opened by `service/DatasourceConnections.run`. `DataSou
 defaults to true (also when `datasource.yaml` does not have it); the connection is then marked read
 only and rolled back after the work. The data page API passes `forceReadOnly`. On `/config` the
 checkbox is followed by a hidden `false` with the same name, so unchecking it posts a value.
+
+## Dates and times
+
+`DateTimeValues.read` turns date-and-time values into text as each row is read, so the page, agent API and Excel
+export agree. A date with no time shows as `2024-03-15`, otherwise `2024-03-15 14:30:00` with any fraction of a
+second. Types with a time zone add the offset or zone name. Results saved before a change here keep their old
+text until refreshed.
+
+`OracleDatesIT` checks this against Oracle in Docker: `mvn verify -Poracle`.

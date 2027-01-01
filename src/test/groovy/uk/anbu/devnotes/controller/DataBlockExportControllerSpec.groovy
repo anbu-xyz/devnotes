@@ -473,7 +473,7 @@ query: >
         row.getCell(1).numericCellValue == 1.5d
         row.getCell(2).numericCellValue == 2.5d
         row.getCell(3).stringCellValue == "2026-01-31"
-        row.getCell(4).stringCellValue == "2026-01-31T10:15"
+        row.getCell(4).stringCellValue == "2026-01-31 10:15:00"
         row.getCell(5).stringCellValue == "<blob>"
         row.getCell(6).cellType == CellType.BLANK
         row.getCell(7).stringCellValue == ""

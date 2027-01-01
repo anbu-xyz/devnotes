@@ -21,6 +21,7 @@ import uk.anbu.devnotes.markdown.code.datablock.ColumnFormatter;
 import uk.anbu.devnotes.markdown.code.datablock.DataResult;
 import uk.anbu.devnotes.markdown.code.datablock.DataResult.BlobSize;
 import uk.anbu.devnotes.markdown.code.datablock.DataResultStore;
+import uk.anbu.devnotes.markdown.code.datablock.DateTimeValues;
 import uk.anbu.devnotes.mdtransform.block.ParameterRegistry;
 import uk.anbu.devnotes.markdown.code.datablock.QueryParameters;
 import uk.anbu.devnotes.markdown.code.datablock.YamlCodeblockConfig;
@@ -380,7 +381,7 @@ public class DataBlockTranslator {
                 continue;
             }
 
-            Object value = rs.getObject(i);
+            Object value = DateTimeValues.read(rs, i);
             map.put(columnName, value);
         }
         return map;
