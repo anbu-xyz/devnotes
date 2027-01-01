@@ -993,6 +993,25 @@ function setupBlockEditorDialog() {
     const cancelBtn = document.getElementById('block-editor-cancel-btn');
     if (!dialog || !mountEl || !saveBtn || !cancelBtn) return;
 
+    // the quick help describes data blocks only; hiding it is remembered
+    const HELP_KEY = 'blockEditorHelp';
+    const help = document.getElementById('block-editor-help');
+    const helpBtn = document.getElementById('block-editor-help-btn');
+
+    function showHelp() {
+        const isData = dialog.dataset.blockType === 'data';
+        const visible = isData && localStorage.getItem(HELP_KEY) !== 'hidden';
+        help.hidden = !visible;
+        helpBtn.hidden = !isData;
+        helpBtn.textContent = visible ? 'Hide help' : 'Show help';
+        dialog.classList.toggle('with-help', visible);
+    }
+
+    helpBtn.addEventListener('click', function () {
+        localStorage.setItem(HELP_KEY, help.hidden ? 'shown' : 'hidden');
+        showHelp();
+    });
+
     function showError(msg) {
         if (!errorEl) return;
         errorEl.textContent = msg;
@@ -1073,6 +1092,7 @@ function setupBlockEditorDialog() {
         const doOpen = () => {
             const lang = isData ? 'yaml' : 'plain';
             window.initBlockEditorCM(mountEl, sourceContent, lang);
+            showHelp();
             dialog.showModal();
         };
 

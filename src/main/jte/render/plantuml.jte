@@ -4,6 +4,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <meta charset="utf-8">
     <link rel="stylesheet" type="text/css" href="/css/render.css">
     <link rel="stylesheet" href="/generated/css/font-awesome.min.css">
     <link rel="stylesheet" href="/generated/css/prism-tomorrow.min.css">

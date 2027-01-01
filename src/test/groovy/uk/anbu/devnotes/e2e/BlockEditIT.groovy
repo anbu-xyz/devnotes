@@ -148,6 +148,57 @@ class BlockEditIT extends Specification {
         response.status() == 403
     }
 
+    def "the quick help is beside data blocks only, and stays hidden once hidden"() {
+        given:
+        Files.writeString(DOCS.resolve("help.md"),
+                "```data\nsource: db\nquery: SELECT 1 AS id, 2 AS other\n```\n\n```groovy-exec\nprintln 'x'\n```\n")
+        page.setViewportSize(1280, 800)
+        page.navigate("/markdown?filename=help.md")
+        def help = page.locator("#block-editor-help")
+        def toggle = page.locator("#block-editor-help-btn")
+
+        when:
+        openEditor("data-block")
+
+        then: "it is to the right of the editor, which still has the focus"
+        assertThat(help).isVisible()
+        help.boundingBox().x >= page.locator("#block-editor-cm-mount").boundingBox().x +
+                page.locator("#block-editor-cm-mount").boundingBox().width - 1
+        page.evaluate("() => document.getElementById('block-editor-cm-mount').contains(document.activeElement)")
+
+        and: "the currency symbols arrive as written"
+        assertThat(help).containsText('$ \u00a3 \u20ac')
+
+        when:
+        page.screenshot(new Page.ScreenshotOptions().setPath(Path.of("target/e2e-screenshots/block-editor-help.png")))
+        toggle.click()
+
+        then:
+        assertThat(help).isHidden()
+        assertThat(toggle).hasText("Show help")
+
+        when:
+        page.locator("#block-editor-cancel-btn").click()
+        openEditor("data-block")
+
+        then:
+        assertThat(help).isHidden()
+
+        when:
+        toggle.click()
+
+        then:
+        assertThat(help).isVisible()
+
+        when:
+        page.locator("#block-editor-cancel-btn").click()
+        openEditor("groovy-block")
+
+        then:
+        assertThat(help).isHidden()
+        assertThat(toggle).isHidden()
+    }
+
     def "a groovy block shows the saved script when edited again"() {
         given:
         Files.writeString(DOCS.resolve("groovy.md"), "# Groovy\n\n```groovy-exec\nprintln 'one'\n```\n")

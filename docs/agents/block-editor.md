@@ -82,3 +82,9 @@ Server logic mirrors the data-block variant but matches by `generateHash(fcb.get
 | `static/css/style.css` | `#block-editor-dialog`, `.block-editor-title`, `#block-editor-cm-mount`, `.block-editor-actions`, `.block-editor-error` |
 
 ---
+
+## Quick help
+
+Data blocks have a help panel beside the editor (`#block-editor-help` in `markdown.jte`, shown and hidden by
+`setupBlockEditorDialog()`; the choice is kept in `localStorage` as `blockEditorHelp`). It is written by hand:
+add an option to `YamlCodeblockConfig` and `DataBlockHelpSpec` fails until the panel describes it.
