@@ -1751,9 +1751,83 @@ dialog.cache-clear-dialog::backdrop {
     font-size: 1em;
 }
 
-#block-editor-cm-mount {
+.block-editor-body {
+    display: flex;
     height: 60vh;
+}
+
+#block-editor-cm-mount {
+    flex: 1;
+    min-width: 0;
     overflow: auto;
+}
+
+/* wide enough for the editor and the help side by side */
+#block-editor-dialog.with-help {
+    width: 90vw;
+}
+
+#block-editor-help {
+    width: 22rem;
+    flex-shrink: 0;
+    overflow: auto;
+    padding: 0 16px;
+    border-left: 1px solid #444;
+    font-size: 0.82rem;
+    line-height: 1.45;
+}
+
+#block-editor-help[hidden],
+#block-editor-help-btn[hidden] {
+    display: none;
+}
+
+#block-editor-help h4 {
+    margin: 14px 0 4px;
+    text-transform: uppercase;
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    color: #9ca3af;
+}
+
+#block-editor-help dl {
+    margin: 0;
+}
+
+#block-editor-help dt {
+    margin-top: 10px;
+    font-weight: 600;
+    color: #7ec8e3;
+}
+
+#block-editor-help dd {
+    margin: 2px 0 0;
+}
+
+#block-editor-help pre {
+    margin: 4px 0 0;
+    padding: 4px 8px;
+    background: #111;
+    border-radius: 4px;
+    white-space: pre-wrap;
+}
+
+#block-editor-help-btn {
+    margin-right: auto;
+}
+
+@media (max-width: 900px) {
+    .block-editor-body {
+        flex-direction: column;
+        height: 70vh;
+    }
+
+    #block-editor-help {
+        width: auto;
+        height: 30vh;
+        border-left: none;
+        border-top: 1px solid #444;
+    }
 }
 
 #block-editor-cm-mount .cm-editor {

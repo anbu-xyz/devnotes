@@ -10,6 +10,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <meta charset="utf-8">
     <link rel="stylesheet" type="text/css" href="/css/style.css">
     <link rel="stylesheet" type="text/css" href="/css/directory-listing.css">
     <link rel="search" type="application/opensearchdescription+xml" title="devnotes" href="/opensearch.xml">
