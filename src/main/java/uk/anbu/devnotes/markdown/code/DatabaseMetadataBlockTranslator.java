@@ -171,10 +171,10 @@ public class DatabaseMetadataBlockTranslator implements BlockHandler {
 
         // Optional "Check against DB" form
         if (datasource != null && !datasource.isBlank()) {
-            String diffDivId = "db-meta-diff-" + tableName.replaceAll("[^a-zA-Z0-9_-]", "_");
             ContainerTag<?> form = form()
                     .attr("hx-post", "/database-metadata/check")
-                    .attr("hx-target", "#" + diffDivId)
+                    // not by id: two schemas on a page may hold tables of the same name
+                    .attr("hx-target", "next .db-meta-diff-result")
                     .attr("hx-swap", "innerHTML")
                     .with(input().withType("hidden").withName("datasource").withValue(datasource))
                     .with(input().withType("hidden").withName("yamlContent").withValue(rawYaml))
@@ -182,7 +182,7 @@ public class DatabaseMetadataBlockTranslator implements BlockHandler {
                             .withText("Check against DB ▶"));
 
             wrapper.with(form)
-                    .with(div().withId(diffDivId).withClass("db-meta-diff-result"));
+                    .with(div().withClass("db-meta-diff-result"));
         }
 
         HtmlBlock block = new HtmlBlock();

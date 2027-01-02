@@ -66,6 +66,12 @@
     <div class="config-section">
         <h2>Database Configurations</h2>
 
+        <datalist id="datasource-types">
+            @for(String type : dataSources.values().stream().map(DataSourceConfig::type).filter(java.util.Objects::nonNull).distinct().sorted().toList())
+                <option value="${type}"></option>
+            @endfor
+        </datalist>
+
         @for(var entry : dataSources.entrySet())
             <div class="datasource-card" data-name="${entry.getKey()}" x-data="{ name: $el.dataset.name }"
                  x-show="!deleted[name]">
@@ -115,6 +121,22 @@
                         <input type="hidden" name="datasources[${entry.getKey()}].readOnly" value="false"
                                :disabled="deleted[name]">
                     </div>
+                    <div class="form-group">
+                        <label for="${entry.getKey()}-type">Type:</label>
+                        <input type="text" id="${entry.getKey()}-type"
+                               name="datasources[${entry.getKey()}].type"
+                               value="${entry.getValue().type()}" class="config-input" list="datasource-types"
+                               placeholder="Optional. Datasources of one type can be compared"
+                               :disabled="deleted[name]">
+                    </div>
+                    <div class="form-group">
+                        <label for="${entry.getKey()}-schema">Schema:</label>
+                        <input type="text" id="${entry.getKey()}-schema"
+                               name="datasources[${entry.getKey()}].schema"
+                               value="${entry.getValue().schema()}" class="config-input"
+                               placeholder="Optional. The exact schema name, used when checking tables"
+                               :disabled="deleted[name]">
+                    </div>
                 </div>
             </div>
         @endfor
@@ -155,6 +177,18 @@
                            value="true" checked :disabled="!newName">
                     <input type="hidden" :name="newName ? 'datasources[' + newName + '].readOnly' : ''"
                            value="false" :disabled="!newName">
+                </div>
+                <div class="form-group">
+                    <label :for="newName + '-new-type'">Type:</label>
+                    <input type="text" :id="newName + '-new-type'"
+                           :name="newName ? 'datasources[' + newName + '].type' : ''"
+                           class="config-input" list="datasource-types" :disabled="!newName">
+                </div>
+                <div class="form-group">
+                    <label :for="newName + '-new-schema'">Schema:</label>
+                    <input type="text" :id="newName + '-new-schema'"
+                           :name="newName ? 'datasources[' + newName + '].schema' : ''"
+                           class="config-input" :disabled="!newName">
                 </div>
             </div>
         </div>

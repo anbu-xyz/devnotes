@@ -356,6 +356,7 @@ document.body.addEventListener('htmx:afterSwap', evt => {
             setupTodoItemDialogHandler()
             document.querySelectorAll('.todo-widget').forEach(w => applyTodoFilters(w))
             setupBlockEditorDialog()
+            setupSchemaCheckAll()
         },
         markdownEditor: () => {
             attachCodeMirrorEditor()

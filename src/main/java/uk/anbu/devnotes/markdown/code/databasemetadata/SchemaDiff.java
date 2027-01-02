@@ -105,10 +105,39 @@ public final class SchemaDiff {
     }
 
     private static void changedType(List<Change> changes, String column, String field, String page, String live) {
-        if (page != null && live != null
-                && !page.replaceAll("\\s", "").equalsIgnoreCase(live.replaceAll("\\s", ""))) {
+        if (page != null && live != null && !sameType(page, live)) {
             changes.add(new Change(column, field, page, live));
         }
+    }
+
+    // standard spellings of one type; databases report the long one, people tend to write the short one
+    private static final Map<String, String> ALIASES = Map.of(
+            "varchar", "charactervarying",
+            "char", "character",
+            "int", "integer",
+            "decimal", "numeric",
+            "bool", "boolean",
+            "double", "doubleprecision",
+            "clob", "characterlargeobject",
+            "blob", "binarylargeobject");
+
+    /** Whether the live type is the documented one. A documented type without a size allows any size. */
+    private static boolean sameType(String page, String live) {
+        var documented = normalised(page);
+        var actual = normalised(live);
+        return documented.equals(actual) || !documented.contains("(") && documented.equals(withoutSize(actual));
+    }
+
+    private static String normalised(String type) {
+        var compact = type.replaceAll("\\s", "").toLowerCase(Locale.ROOT);
+        var base = withoutSize(compact);
+        var alias = ALIASES.get(base);
+        return alias == null ? compact : alias + compact.substring(base.length());
+    }
+
+    private static String withoutSize(String type) {
+        var size = type.indexOf('(');
+        return size < 0 ? type : type.substring(0, size);
     }
 
     private static void changed(List<Change> changes, String column, String field, String page, String live) {

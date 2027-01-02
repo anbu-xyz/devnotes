@@ -206,6 +206,7 @@
                 <button id="block-editor-save-btn" type="button" class="btn-blue-glow">Save</button>
             </div>
         </dialog>
+        <script src="/js/schema-check.js"></script>
         <script src="/js/markdown.js"></script>
         <script src="/js/markdown-page.js"></script>
         <link rel="stylesheet" href="/css/mermaid-zoom.css">

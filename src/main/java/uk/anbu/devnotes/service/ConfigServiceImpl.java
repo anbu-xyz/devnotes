@@ -60,7 +60,8 @@ public class ConfigServiceImpl implements ConfigService {
                             String rawPassword = e.getValue().password();
                             String password = decryptPassword(e.getKey(), rawPassword);
                             return new DataSourceConfig(e.getKey(), e.getValue().url(),
-                                    e.getValue().username(), password, e.getValue().readOnly());
+                                    e.getValue().username(), password, e.getValue().readOnly(),
+                                    e.getValue().type(), e.getValue().schema());
                         })
                         .collect(Collectors.toMap(DataSourceConfig::name, v -> v));
                 // replaced only once every password has been read, so a failure loses nothing
@@ -107,6 +108,8 @@ public class ConfigServiceImpl implements ConfigService {
                     case "username" -> config.withUsername(entry.getValue());
                     case "password" -> !entry.getValue().equals("********") ? config.withPassword(entry.getValue()) : config;
                     case "readOnly" -> config.withReadOnly(Boolean.parseBoolean(entry.getValue()));
+                    case "type" -> config.withType(entry.getValue());
+                    case "schema" -> config.withSchema(entry.getValue());
                     default -> config;
                 };
 
