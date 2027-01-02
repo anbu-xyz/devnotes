@@ -135,3 +135,15 @@ Type-string formatting and JDBC-type → Java-type mapping are handled by `JdbcT
 | `controller/JdbcDatabaseController.java` | `GET /database` page + `POST /database/fetch-metadata` endpoint |
 | `util/JdbcTypeMapper.java`               | `resolveTypeFieldName`, `formatType`, `toJavaType` static helpers |
 | `src/main/jte/tools/database-metadata.jte`     | UI form (datasource selector, output name, schema/table pattern filters) |
+
+## Comparing with another environment
+
+A datasource in `config/datasource.yaml` may have a `type` and a `schema`. "Check against DB" offers every datasource
+with the same type as the block's `table.datasource`, and reads the table from the chosen one's `schema`, or else the
+block's `table.schema`. With no type, or only one of it, the check runs straight away. Checks are always read only.
+
+- `GET /database-metadata/targets?datasource=..` lists the choices; `POST /database-metadata/check` takes `target`.
+- The result reports what `SchemaDiff.compare` finds: columns, types, nullability, defaults, keys, indexes and
+  table or view. Standard aliases (`varchar` and `character varying`) are one type, and a type written without a
+  size allows any size. The agent API's diff and sync compare the same way.
+- "Check all tables" (`static/js/schema-check.js`) appears on pages with two or more blocks and checks them one by one.

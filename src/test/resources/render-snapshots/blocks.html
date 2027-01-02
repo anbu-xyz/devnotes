@@ -102,7 +102,7 @@ query: SELECT 1
       </tr>
     </tbody>
   </table>
-  <form hx-post="/database-metadata/check" hx-swap="innerHTML" hx-target="#db-meta-diff-pet">
+  <form hx-post="/database-metadata/check" hx-swap="innerHTML" hx-target="next .db-meta-diff-result">
     <input name="datasource" type="hidden" value="sample"><input name="yamlContent" type="hidden" value="table:
   name: pet
   datasource: sample
@@ -113,7 +113,7 @@ columns:
 ">
     <button class="db-meta-check-btn" type="submit">Check against DB ▶</button>
   </form>
-  <div class="db-meta-diff-result" id="db-meta-diff-pet"></div>
+  <div class="db-meta-diff-result"></div>
 </div>
 <pre><code class="language-hidden-database-metadata">table:
   name: pet

@@ -35,10 +35,22 @@ public interface ConfigService {
     void changeEncryptionKey(Runnable activateNewKey);
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record DataSourceConfig(String name, String url, String username, String password, Boolean readOnly) {
+    /**
+     * @param type   groups datasources that hold the same tables, such as the dev and UAT copies of one database
+     * @param schema the schema of those tables in this datasource, as their names may differ between environments
+     */
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    record DataSourceConfig(String name, String url, String username, String password, Boolean readOnly,
+                            String type, String schema) {
         /** A datasource is read only unless it says otherwise. */
         public DataSourceConfig {
             readOnly = readOnly == null || readOnly;
+            type = type == null || type.isBlank() ? null : type.strip();
+            schema = schema == null || schema.isBlank() ? null : schema.strip();
+        }
+
+        public DataSourceConfig(String name, String url, String username, String password, Boolean readOnly) {
+            this(name, url, username, password, readOnly, null, null);
         }
 
         public DataSourceConfig(String name, String url, String username, String password) {
@@ -46,19 +58,27 @@ public interface ConfigService {
         }
 
         public DataSourceConfig withUrl(String newUrl) {
-            return new DataSourceConfig(name, newUrl, username, password, readOnly);
+            return new DataSourceConfig(name, newUrl, username, password, readOnly, type, schema);
         }
 
         public DataSourceConfig withUsername(String newUsername) {
-            return new DataSourceConfig(name, url, newUsername, password, readOnly);
+            return new DataSourceConfig(name, url, newUsername, password, readOnly, type, schema);
         }
 
         public DataSourceConfig withPassword(String newPassword) {
-            return new DataSourceConfig(name, url, username, newPassword, readOnly);
+            return new DataSourceConfig(name, url, username, newPassword, readOnly, type, schema);
         }
 
         public DataSourceConfig withReadOnly(boolean newReadOnly) {
-            return new DataSourceConfig(name, url, username, password, newReadOnly);
+            return new DataSourceConfig(name, url, username, password, newReadOnly, type, schema);
+        }
+
+        public DataSourceConfig withType(String newType) {
+            return new DataSourceConfig(name, url, username, password, readOnly, newType, schema);
+        }
+
+        public DataSourceConfig withSchema(String newSchema) {
+            return new DataSourceConfig(name, url, username, password, readOnly, type, newSchema);
         }
     }
 

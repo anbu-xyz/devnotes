@@ -78,6 +78,7 @@ columns:
   name:
     oracle-type: varchar2(200)
     h2-type: varchar(200)
+    nullable: false
     java-type: java.lang.String
     description: Instrument name
   type:
@@ -100,7 +101,7 @@ ${extraColumns}
 
     def "fully-matching table returns match count with no undocumented or ghost sections"() {
         when:
-        def html = controller.check("testds", instrumentYaml())
+        def html = controller.check("testds", instrumentYaml(), null)
         def doc = Jsoup.parse(html)
 
         then:
@@ -120,12 +121,13 @@ table:
 columns:
   name:
     h2-type: varchar(200)
+    nullable: false
   type:
     h2-type: varchar(20)
 """
 
         when:
-        def html = controller.check("testds", yaml)
+        def html = controller.check("testds", yaml, null)
         def doc = Jsoup.parse(html)
 
         then:
@@ -146,7 +148,7 @@ columns:
 """)
 
         when:
-        def html = controller.check("testds", yaml)
+        def html = controller.check("testds", yaml, null)
         def doc = Jsoup.parse(html)
 
         then:
@@ -161,7 +163,7 @@ columns:
 
     def "unknown datasource returns error fragment"() {
         when:
-        def html = controller.check("nonexistent_ds", instrumentYaml())
+        def html = controller.check("nonexistent_ds", instrumentYaml(), null)
         def doc = Jsoup.parse(html)
 
         then:
@@ -180,7 +182,7 @@ columns:
 """
 
         when:
-        def html = controller.check("testds", yaml)
+        def html = controller.check("testds", yaml, null)
         def doc = Jsoup.parse(html)
 
         then:
@@ -195,7 +197,7 @@ columns:
         String badYaml = "table: [\ninvalid:"
 
         when:
-        def html = controller.check("testds", badYaml)
+        def html = controller.check("testds", badYaml, null)
         def doc = Jsoup.parse(html)
 
         then:
@@ -211,6 +213,7 @@ table:
 columns:
   id:
     h2-type: int
+    nullable: false
   code:
     h2-type: varchar(50)
   extra_col:
@@ -218,7 +221,7 @@ columns:
 """
 
         when:
-        def html = controller.check("testds", yaml)
+        def html = controller.check("testds", yaml, null)
         def doc = Jsoup.parse(html)
 
         then:
@@ -241,7 +244,7 @@ columns:
 """
 
         when:
-        def html = controller.check("testds", yaml)
+        def html = controller.check("testds", yaml, null)
         def doc = Jsoup.parse(html)
 
         then: "the copy button is present inside the undocumented section"
@@ -261,7 +264,7 @@ columns:
 
     def "copy button is absent when all columns are matched"() {
         when:
-        def html = controller.check("testds", instrumentYaml())
+        def html = controller.check("testds", instrumentYaml(), null)
         def doc = Jsoup.parse(html)
 
         then:
@@ -270,7 +273,7 @@ columns:
 
     def "a YAML without a table name is refused: #yaml"() {
         expect:
-        controller.check("testds", yaml).contains("table.name")
+        controller.check("testds", yaml, null).contains("table.name")
 
         where:
         yaml << ["columns: {}", "table:\n  description: nameless"]
@@ -278,7 +281,7 @@ columns:
 
     def "with no columns documented every column is undocumented"() {
         when:
-        def doc = Jsoup.parse(controller.check("testds", "table:\n  name: instrument\ncolumns:"))
+        def doc = Jsoup.parse(controller.check("testds", "table:\n  name: instrument\ncolumns:", null))
 
         then:
         doc.select(".db-meta-copy-btn").attr("data-yaml").readLines().count { it.endsWith(":") } == 3
@@ -296,7 +299,7 @@ columns:
 
         when:
         def doc = Jsoup.parse(new DatabaseMetadataController(config, engine)
-                .check("other", "table:\n  name: item"))
+                .check("other", "table:\n  name: item", null))
 
         then:
         doc.select(".db-meta-copy-btn").attr("data-yaml").contains(field + ": ")

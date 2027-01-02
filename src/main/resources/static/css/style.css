@@ -902,6 +902,42 @@ table.sortable .btn-blue-glow i {
 .db-meta-diff-match    { color: #3fb950; }
 .db-meta-diff-undocumented { color: #d29922; }
 .db-meta-diff-ghost    { color: #f85149; }
+.db-meta-diff-changed  { color: #d29922; }
+
+.db-meta-target-btn {
+    margin: 0 0.4em 0.4em 0;
+    padding: 3px 10px;
+    border: 1px solid #1f6feb;
+    border-radius: 4px;
+    background: transparent;
+    color: #58a6ff;
+    cursor: pointer;
+    font-size: 0.85em;
+}
+
+.db-meta-target-btn:hover {
+    background: rgba(31, 111, 235, 0.15);
+}
+
+.db-meta-check-all {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6em;
+    margin: 0.8em 0;
+}
+
+.db-meta-check-all .db-meta-check-btn {
+    margin-top: 0;
+}
+
+.db-meta-check-all-choices {
+    display: contents;
+}
+
+.db-meta-check-all-summary {
+    flex-basis: 100%;
+}
 
 .db-meta-diff-undocumented-header {
     display: flex;

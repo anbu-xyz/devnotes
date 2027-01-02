@@ -1,15 +1,31 @@
+@import java.util.List
 @import java.util.Map
 @import java.util.Set
+@import uk.anbu.devnotes.markdown.code.databasemetadata.SchemaDiff
 
 @param String tableName
-@param Set<String> matched
+@param String where
+@param String status
+@param int matched
+@param List<SchemaDiff.Change> changes
 @param Map<String, String> undocumented
 @param Set<String> ghosts
 @param String undocumentedYaml
 
-<div class="db-meta-diff-result">
-    <div class="db-meta-diff-title">DB check: ${tableName}</div>
-    <div class="db-meta-diff-match">✅ ${matched.size()} column(s) match</div>
+<div class="db-meta-diff-result" data-status="${status}">
+    <div class="db-meta-diff-title">DB check: ${tableName} against ${where}</div>
+    <div class="db-meta-diff-match">✅ ${matched} column(s) match</div>
+
+    @if(!changes.isEmpty())
+        <div class="db-meta-diff-changed">
+            <div>≠ Difference(s) (${changes.size()}):</div>
+            <ul>
+                @for(SchemaDiff.Change change : changes)
+                    <li>${change.column() == null ? "table" : change.column()}, ${change.field()}: page <code>${change.page() == null || change.page().isEmpty() ? "(none)" : change.page()}</code>, database <code>${change.database() == null || change.database().isEmpty() ? "(none)" : change.database()}</code></li>
+                @endfor
+            </ul>
+        </div>
+    @endif
 
     @if(!undocumented.isEmpty())
         <div class="db-meta-diff-undocumented">
